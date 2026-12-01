@@ -171,8 +171,11 @@
                 </span>
               </div>
 
-              <!-- Dark-Luxury Browser/App Mockup Frame + Always-On Laser X-Ray Scanner -->
-              <div class="relative rounded-2xl overflow-hidden bg-[#05060b] border border-white/[0.1] mb-5 shadow-inner group/mockup">
+              <!-- Dark-Luxury Browser/App Mockup Frame (Hidden completely if no valid image source exists) -->
+              <div
+                v-if="getProjectImageSrc(project)"
+                class="relative rounded-2xl overflow-hidden bg-[#05060b] border border-white/[0.1] mb-5 shadow-inner group/mockup"
+              >
                 <!-- macOS Window Dots & URL Bar -->
                 <div class="h-8 px-3.5 bg-[#090b14] border-b border-white/[0.07] flex items-center justify-between">
                   <div class="flex items-center gap-1.5">
@@ -188,22 +191,22 @@
                 </div>
 
                 <!-- Viewport Container with Dark Contrast Filter for White/Varied Logos -->
-                <div class="relative h-52 sm:h-60 w-full bg-[radial-gradient(circle_at_center,#111625_0%,#05060b_100%)] flex items-center justify-center overflow-hidden p-3">
+                <div
+                  class="relative h-52 sm:h-60 w-full bg-[radial-gradient(circle_at_center,#111625_0%,#05060b_100%)] flex items-center justify-center overflow-hidden"
+                  :class="isLivePreviewSrc(project) ? 'p-0' : 'p-3'"
+                >
                   <!-- Subtle Inner Contrast Vignette for Bright Logos -->
                   <div class="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10 bg-slate-950/20 z-10 rounded-xl"></div>
 
                   <img 
-                    v-if="getProjectImageSrc(project)"
+                    :key="getProjectImageSrc(project)"
                     :src="getProjectImageSrc(project)" 
                     :alt="project.title"
-                    loading="lazy"
+                    decoding="async"
                     @error="handleProjectImageError(project)"
-                    class="w-full h-full object-contain rounded-xl transition-transform duration-700 group-hover/mockup:scale-105 filter contrast-105 drop-shadow-[0_12px_28px_rgba(0,0,0,0.8)]"
+                    class="w-full h-full transition-transform duration-700 group-hover/mockup:scale-105 filter contrast-105 drop-shadow-[0_12px_28px_rgba(0,0,0,0.8)]"
+                    :class="isLivePreviewSrc(project) ? 'object-cover object-top' : 'object-contain rounded-xl'"
                   />
-                  <div v-else class="w-full h-full flex flex-col items-center justify-center p-6 text-center font-mono">
-                    <span class="text-xs text-amber-400 font-bold mb-1">// X-RAY BLUEPRINT</span>
-                    <span class="text-[11px] text-slate-400 truncate max-w-full">{{ project.title }}</span>
-                  </div>
 
                   <!-- Always-On Laser X-Ray Blueprint Overlay on Active Center Card -->
                   <div 
@@ -248,8 +251,11 @@
                     {{ project.completion_date || project.year || '2025' }}
                   </span>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-300/85 line-clamp-2 mb-4">
-                  {{ getLocalized(project, 'tagline', getLocalized(project, 'subtitle', getLocalized(project, 'description', project.description))) }}
+                <p
+                  class="text-xs sm:text-sm text-slate-300/85 mb-4"
+                  :class="getProjectImageSrc(project) ? 'line-clamp-2' : 'line-clamp-5 py-2 leading-relaxed'"
+                >
+                  {{ getLocalized(project, 'description', getLocalized(project, 'tagline', getLocalized(project, 'subtitle', project.description))) }}
                 </p>
 
                 <div class="flex items-center justify-between gap-3 pt-3 border-t border-white/[0.08]">
@@ -318,30 +324,44 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, reactive } from 'vue'
 import { projects as defaultProjects } from '../data/portfolioData'
 import { lang, isRtl, t, getLocalized } from '@/services/siteLanguage'
-import { resolveProjectMedia } from '@/services/portfolioService'
+import { resolveProjectMedia, getProjectLiveUrl } from '@/services/portfolioService'
 
-const projectImageOverrides = reactive({})
+// Per-project fallback stage ('auto' -> 'uploaded' -> 'none') keyed by project identity + media signature
+const projectFallbackStage = reactive({})
+
+const getProjectMediaKey = (project) => {
+  const media = resolveProjectMedia(project)
+  return `${project?.id || project?.slug || project?.title || 'proj'}::${media.livePreview}::${media.uploadedImage}`
+}
 
 const getProjectImageSrc = (project) => {
   if (!project) return ''
-  const key = project.id || project.title
-  if (projectImageOverrides[key] !== undefined) {
-    return projectImageOverrides[key]
-  }
   const media = resolveProjectMedia(project)
-  return media.primary
+  const key = getProjectMediaKey(project)
+  const stage = projectFallbackStage[key] || 'auto'
+
+  if (stage === 'none') return ''
+  if (stage === 'uploaded') return media.uploadedImage || ''
+  return media.primary || ''
+}
+
+const isLivePreviewSrc = (project) => {
+  if (!project) return false
+  const media = resolveProjectMedia(project)
+  const current = getProjectImageSrc(project)
+  return Boolean(current && media.livePreview && current === media.livePreview)
 }
 
 const handleProjectImageError = (project) => {
   if (!project) return
-  const key = project.id || project.title
-  const currentSrc = getProjectImageSrc(project)
   const media = resolveProjectMedia(project)
+  const key = getProjectMediaKey(project)
+  const stage = projectFallbackStage[key] || 'auto'
 
-  if (currentSrc === media.livePreview && media.uploadedImage) {
-    projectImageOverrides[key] = media.uploadedImage
+  if (stage === 'auto' && media.livePreview && media.uploadedImage) {
+    projectFallbackStage[key] = 'uploaded'
   } else {
-    projectImageOverrides[key] = ''
+    projectFallbackStage[key] = 'none'
   }
 }
 
@@ -412,8 +432,9 @@ const activeAmbientColor = computed(() => {
 })
 
 const formatMockupDomain = (project) => {
-  if (project.liveUrl || project.live_url) {
-    return (project.liveUrl || project.live_url).replace(/^https?:\/\//, '')
+  const liveUrl = getProjectLiveUrl(project)
+  if (liveUrl) {
+    return liveUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')
   }
   const slug = (project.title || 'app').toLowerCase().replace(/[^a-z0-9]+/g, '-')
   return `${slug}.alhwaiti.dev`

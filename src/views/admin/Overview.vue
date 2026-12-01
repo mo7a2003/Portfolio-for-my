@@ -263,14 +263,16 @@
                 <span class="w-1 h-1 rounded-full bg-amber-400/80"></span>
                 <span class="w-1 h-1 rounded-full bg-emerald-400/80"></span>
               </div>
-              <!-- Project Image or Code Initials -->
+              <!-- Project Image (Live URL Preview or Uploaded Image) or Code Initials -->
               <div class="flex-1 relative flex items-center justify-center overflow-hidden">
                 <img
-                  v-if="project.image || project.preview_image || project.previewImage"
-                  :src="resolveAssetUrl(project.image || project.preview_image || project.previewImage)"
+                  v-if="getOverviewProjectImage(project)"
+                  :key="getOverviewProjectImage(project)"
+                  :src="getOverviewProjectImage(project)"
                   :alt="project.title"
-                  class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  @error="(e) => e.target.style.display = 'none'"
+                  loading="lazy"
+                  class="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-500"
+                  @error="handleOverviewImageError(project)"
                 />
                 <span
                   v-else
@@ -348,8 +350,8 @@
             :class="lang === 'ar' ? 'lg:justify-end' : 'lg:justify-end'"
           >
             <a
-              v-if="project.liveUrl || project.live_url"
-              :href="project.liveUrl || project.live_url"
+              v-if="getProjectLiveUrl(project)"
+              :href="getProjectLiveUrl(project)"
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-[#00f2fe]/15 text-slate-300 hover:text-[#00f2fe] border border-white/[0.08] hover:border-[#00f2fe]/40 text-[11px] font-mono transition-all"
@@ -373,7 +375,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { 
   Activity, 
   FolderGit2, 
@@ -385,7 +387,7 @@ import {
   RefreshCw 
 } from 'lucide-vue-next'
 import { adminApi } from '../../services/adminApi'
-import { resolveAssetUrl } from '../../services/portfolioService'
+import { resolveProjectMedia, getProjectLiveUrl } from '../../services/portfolioService'
 import { lang, t } from '../../services/adminI18n'
 
 const emit = defineEmits(['stats-updated'])
@@ -393,6 +395,36 @@ const emit = defineEmits(['stats-updated'])
 const stats = ref({})
 const projectsList = ref([])
 const isRefreshing = ref(false)
+const overviewFallbackStage = reactive({})
+
+const getOverviewProjectKey = (project) => {
+  const media = resolveProjectMedia(project)
+  return `${project?.id || project?.title || 'proj'}::${media.livePreview}::${media.uploadedImage}`
+}
+
+const getOverviewProjectImage = (project) => {
+  if (!project) return ''
+  const media = resolveProjectMedia(project)
+  const key = getOverviewProjectKey(project)
+  const stage = overviewFallbackStage[key] || 'auto'
+
+  if (stage === 'none') return ''
+  if (stage === 'uploaded') return media.uploadedImage || ''
+  return media.primary || ''
+}
+
+const handleOverviewImageError = (project) => {
+  if (!project) return
+  const media = resolveProjectMedia(project)
+  const key = getOverviewProjectKey(project)
+  const stage = overviewFallbackStage[key] || 'auto'
+
+  if (stage === 'auto' && media.livePreview && media.uploadedImage) {
+    overviewFallbackStage[key] = 'uploaded'
+  } else {
+    overviewFallbackStage[key] = 'none'
+  }
+}
 
 const getDefaultBadge = (project) => {
   const title = (project.title || '').toLowerCase()

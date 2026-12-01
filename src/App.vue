@@ -24,6 +24,7 @@
 import { reactive, onMounted, onBeforeUnmount } from 'vue'
 import CyberBackgroundCanvas from './components/CyberBackgroundCanvas.vue'
 import { initTheme } from './services/themeState'
+import { initLanguage } from './services/siteLanguage'
 import apiClient from './services/apiClient'
 
 const mousePos = reactive({ x: -200, y: -200 })
@@ -45,6 +46,7 @@ const trackVisit = async () => {
 
 onMounted(() => {
   initTheme()
+  initLanguage()
   trackVisit()
   window.addEventListener('mousemove', onMouseMove)
 })

@@ -1,5 +1,13 @@
 import apiClient, { BACKEND_ORIGIN } from './apiClient'
-import { extractArray, normalizeProject, normalizeSkill, resolveAssetUrl } from './portfolioService'
+import {
+  extractArray,
+  normalizeProject,
+  normalizeSkill,
+  resolveAssetUrl,
+  ensureHttpsUrl,
+  getProjectLiveUrl,
+  getProjectUploadedImage
+} from './portfolioService'
 import { defaultCertificates, defaultSocialLinks, personalInfo } from '../data/portfolioData'
 import { profileState, setProfileState, resolveProfileAvatar, resolveProfilePortrait } from './profileState'
 
@@ -135,32 +143,23 @@ export function buildProjectFormData(project, rawFile = null) {
     formData.append(`tech[${i}]`, t)
   })
 
-  // 7. External URLs
-  const liveUrl = project.liveUrl || project.live_url || project.demo_url || ''
-  const githubUrl = project.githubUrl || project.github_url || project.repo_url || ''
+  // 7. External URLs (unified aliases, upgraded to HTTPS)
+  const liveUrl = getProjectLiveUrl(project)
+  const githubUrl = ensureHttpsUrl(project.githubUrl || project.github_url || project.github_repository || project.repo_url || '')
   formData.append('live_url', liveUrl)
   formData.append('liveUrl', liveUrl)
+  formData.append('live_demo_url', liveUrl)
   formData.append('github_url', githubUrl)
   formData.append('githubUrl', githubUrl)
+  formData.append('github_repository', githubUrl)
 
-  // 8. Image Asset URLs
-  const imageUrl = project.image || project.thumbnail || project.thumbnail_url || project.previewImage || project.preview_image || ''
-  if (imageUrl) {
-    formData.append('image', imageUrl)
-    formData.append('thumbnail', imageUrl)
-    formData.append('preview_image', imageUrl)
-    formData.append('thumbnail_url', imageUrl)
-  }
-
-  // 9. Raw Binary File (if uploaded)
+  // 8. Image Asset (Optional when Live URL is set; direct multipart File upload via FormData)
   if (rawFile instanceof File) {
-    formData.append('image_file', rawFile)
-    formData.append('file', rawFile)
-    formData.append('media', rawFile)
-    if (!imageUrl) {
-      formData.append('image', rawFile)
-      formData.append('thumbnail', rawFile)
-    }
+    formData.append('image', rawFile)
+  } else {
+    const imageUrl = getProjectUploadedImage(project)
+    formData.append('image', imageUrl)
+    formData.append('thumbnail_url', imageUrl)
   }
 
   return formData
@@ -263,9 +262,17 @@ export const adminApi = {
   async getOverviewStats(preloadedProjects = null) {
     try {
       // First attempt to fetch unified overview telemetry from backend
+      // Note: apiClient response interceptor already unwraps Axios response.data -> { success, data }
       const overviewRes = await apiClient.get('/admin/overview-stats').catch(() => null)
-      if (overviewRes && overviewRes.data && overviewRes.data.data) {
-        const d = overviewRes.data.data
+      const overviewPayload =
+        overviewRes?.data?.portfolio_views !== undefined
+          ? overviewRes.data
+          : (overviewRes?.data?.data?.portfolio_views !== undefined
+              ? overviewRes.data.data
+              : (overviewRes?.portfolio_views !== undefined ? overviewRes : null))
+
+      if (overviewPayload) {
+        const d = overviewPayload
         return {
           totalProjects: d.total_projects ?? 0,
           activeProjects: d.active_projects ?? 0,
@@ -294,8 +301,14 @@ export const adminApi = {
       const messages = await this.getMessages().catch(() => [])
       const certificates = await this.getCertificates().catch(() => [])
       const socialLinks = await this.getSocialLinks().catch(() => [])
+      const articles = await this.getArticles().catch(() => [])
       const visitStatsRes = await apiClient.get('/visit/stats').catch(() => null)
-      const visitData = visitStatsRes?.data?.data || {}
+      const visitData =
+        visitStatsRes?.data?.total_visits !== undefined
+          ? visitStatsRes.data
+          : (visitStatsRes?.data?.data?.total_visits !== undefined
+              ? visitStatsRes.data.data
+              : (visitStatsRes?.total_visits !== undefined ? visitStatsRes : {}))
 
       const activeProjects = projects.filter(p => p.is_active !== false && p.isActive !== false).length
       const unreadMessages = messages.filter(m => !m.is_read).length
@@ -308,6 +321,7 @@ export const adminApi = {
         totalSkills: skills.length,
         totalCertificates: certificates.length,
         totalSocialLinks: socialLinks.length,
+        totalArticles: articles.length,
         portfolioViews: visitData.total_visits ?? 0,
         viewsGrowth: visitData.growth_rate || '0%',
         uptime: '99.99%',
@@ -384,9 +398,7 @@ export const adminApi = {
   },
 
   async createProject(projectData) {
-    const isMultipart = projectData instanceof FormData
-    const config = isMultipart ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}
-    const res = await apiClient.post('/admin/projects', projectData, config)
+    const res = await apiClient.post('/admin/projects', projectData)
     return res?.data || res
   },
 
@@ -400,9 +412,7 @@ export const adminApi = {
       if (!projectData.has('_method')) {
         projectData.append('_method', 'PUT')
       }
-      const res = await apiClient.post(`/admin/projects/${id}`, projectData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      })
+      const res = await apiClient.post(`/admin/projects/${id}`, projectData)
       return res?.data || res
     }
     const res = await apiClient.put(`/admin/projects/${id}`, projectData)
@@ -416,34 +426,17 @@ export const adminApi = {
 
   /**
    * Centralized project save routine:
-   * 1. Pre-uploads image to /api/admin/media if a new File is selected, immediately updating form.image.
-   * 2. Builds unified FormData matching all backend validation keys.
-   * 3. Sends create (POST) or update (POST with _method=PUT).
-   * 4. Unwraps and returns the saved database resource to re-populate state.
+   * 1. Builds unified multipart/form-data payload (image optional when Live URL is set; rawFile sent directly in FormData).
+   * 2. Sends create (POST) or update (POST with _method=PUT).
+   * 3. Unwraps and returns the saved database resource to re-populate state.
    */
   async saveProject(projectForm, rawFile = null, id = null) {
     const targetId = id || projectForm?.id || null
 
-    // 1. Media Upload: Pre-upload file to /api/admin/media
-    if (rawFile instanceof File) {
-      try {
-        const mediaRes = await this.uploadMedia(rawFile)
-        if (mediaRes && (mediaRes.url || mediaRes.path)) {
-          const publicUrl = mediaRes.url || mediaRes.path
-          projectForm.image = publicUrl
-          projectForm.thumbnail = publicUrl
-          projectForm.preview_image = publicUrl
-          projectForm.thumbnail_url = publicUrl
-        }
-      } catch (uploadErr) {
-        console.warn('[adminApi.saveProject] Direct media endpoint skipped, streaming inside FormData:', uploadErr.message)
-      }
-    }
-
-    // 2. Build Unified Payload
+    // 1. Build Unified Multipart FormData Payload
     const formData = buildProjectFormData(projectForm, rawFile)
 
-    // 3. Dispatch to API
+    // 2. Dispatch directly to API (multipart/form-data handled automatically by apiClient)
     let res
     if (targetId) {
       res = await this.updateProject(targetId, formData)

@@ -321,19 +321,51 @@
               <span>3. Media Asset & Deployment Links</span>
             </h3>
 
-            <!-- Project Thumbnail / Image Upload Zone -->
+            <!-- External URLs -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-xs font-mono text-slate-300 mb-2">
+                  Live Demo / Website URL
+                  <span class="text-[10px] text-cyan-400 ml-1">(Auto-generates HTTPS preview)</span>
+                </label>
+                <input
+                  v-model="form.liveUrl"
+                  type="url"
+                  placeholder="https://your-project.vercel.app"
+                  class="w-full bg-slate-900/90 border border-slate-800 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 rounded-xl px-4 py-3 text-xs text-white font-mono outline-none transition-all"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-mono text-slate-300 mb-2">GitHub Repository URL</label>
+                <input
+                  v-model="form.githubUrl"
+                  type="url"
+                  placeholder="https://github.com/mohammed-alhwaiti/project"
+                  class="w-full bg-slate-900/90 border border-slate-800 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 rounded-xl px-4 py-3 text-xs text-white font-mono outline-none transition-all"
+                />
+              </div>
+            </div>
+
+            <!-- Project Thumbnail / Image Upload Zone (Optional when Live URL is set) -->
             <div class="space-y-3">
-              <label class="block text-xs font-mono text-slate-300">Project Thumbnail / 3D Asset Preview *</label>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="block text-xs font-mono text-slate-300">
+                  Project Thumbnail / Preview Image
+                  <span class="ml-1.5 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-[10px] text-cyan-300">
+                    Optional if Live URL is provided
+                  </span>
+                </label>
+              </div>
               
               <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-4">
-                <!-- Preview box if image exists -->
-                <div v-if="imagePreview || form.image" class="flex items-center gap-4 p-3 rounded-xl bg-slate-950/80 border border-gold-500/30">
-                  <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-gold-500/40 bg-slate-900 shrink-0 shadow-[0_0_20px_rgba(212,175,55,0.25)]">
+                <!-- Preview box if uploaded image or direct image URL exists -->
+                <div v-if="resolvedFormUploadedPreview" class="flex items-center gap-4 p-3 rounded-xl bg-slate-950/80 border border-gold-500/30">
+                  <div class="relative w-24 h-16 rounded-xl overflow-hidden border border-gold-500/40 bg-slate-900 shrink-0 shadow-[0_0_20px_rgba(212,175,55,0.25)]">
                     <img 
-                      :src="imagePreview || form.image" 
-                      alt="Preview" 
+                      :src="resolvedFormUploadedPreview" 
+                      alt="Uploaded Preview" 
                       class="w-full h-full object-cover" 
-                      @error="(e) => e.target.style.display = 'none'"
+                      @error="formUploadedPreviewError = true"
                     />
                     <button 
                       type="button" 
@@ -345,52 +377,50 @@
                     </button>
                   </div>
                   <div class="text-xs font-mono text-slate-300 space-y-1">
-                    <span class="text-gold-400 font-bold block">{{ selectedFile ? selectedFile.name : (form.title || 'Selected Project Image') }}</span>
-                    <span class="text-slate-400 text-[11px] block">{{ selectedFile ? `${(selectedFile.size / 1024).toFixed(1)} KB` : 'Attached to project' }}</span>
-                    <span class="text-emerald-400 text-[11px]">✓ Ready for backend sync</span>
+                    <span class="text-gold-400 font-bold block">{{ selectedFile ? selectedFile.name : (form.title || 'Uploaded Project Image') }}</span>
+                    <span class="text-slate-400 text-[11px] block">{{ selectedFile ? `${(selectedFile.size / 1024).toFixed(1)} KB • Direct multipart/form-data upload` : 'Stored in database' }}</span>
+                    <span class="text-emerald-400 text-[11px]">✓ Ready for backend sync (fallback if Live URL preview fails)</span>
                   </div>
                 </div>
 
-                <!-- File upload input -->
+                <!-- Auto-generated Live Website Preview Box when Live URL is set -->
+                <div v-else-if="autoFormLivePreview" class="flex items-center gap-4 p-3 rounded-xl bg-slate-950/80 border border-cyan-500/30">
+                  <div class="relative w-24 h-16 rounded-xl overflow-hidden border border-cyan-500/40 bg-slate-900 shrink-0">
+                    <img 
+                      :key="autoFormLivePreview"
+                      :src="autoFormLivePreview" 
+                      alt="Live Website Preview" 
+                      loading="lazy"
+                      class="w-full h-full object-cover object-top" 
+                      @error="formLivePreviewError = true"
+                    />
+                  </div>
+                  <div class="text-xs font-mono text-slate-300 space-y-1 min-w-0">
+                    <span class="text-cyan-400 font-bold block">Auto-Generated Live Website Preview (HTTPS)</span>
+                    <span class="text-slate-400 text-[11px] block truncate">{{ form.liveUrl }}</span>
+                    <span class="text-emerald-400 text-[11px]">✓ No manual upload needed — or upload a fallback image below</span>
+                  </div>
+                </div>
+
+                <!-- File upload input (direct FormData multipart/form-data) -->
                 <div class="space-y-2">
                   <input 
+                    ref="fileInputRef"
                     type="file" 
                     @change="handleFileUpload" 
                     accept="image/*"
                     class="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/10 text-gray-300 text-xs file:mr-4 file:py-1.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 transition-all cursor-pointer font-mono"
                   />
                   <div class="flex items-center gap-2">
-                    <span class="text-[11px] font-mono text-slate-500">Or asset path:</span>
+                    <span class="text-[11px] font-mono text-slate-500">Or image URL (HTTPS):</span>
                     <input
                       v-model="form.image"
                       type="text"
-                      placeholder="/projects/wasla-3d.png"
+                      placeholder="Optional — leave empty to auto-preview Live URL"
                       class="flex-1 bg-slate-950/80 border border-slate-800/80 focus:border-gold-400 rounded-xl px-3 py-1.5 text-xs text-slate-300 font-mono outline-none"
                     />
                   </div>
                 </div>
-              </div>
-            </div>
-
-            <!-- External URLs -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label class="block text-xs font-mono text-slate-300 mb-2">Live Demo URL</label>
-                <input
-                  v-model="form.liveUrl"
-                  type="url"
-                  placeholder="https://wasla.demo.dev"
-                  class="w-full bg-slate-900/90 border border-slate-800 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 rounded-xl px-4 py-3 text-xs text-white font-mono outline-none transition-all"
-                />
-              </div>
-              <div>
-                <label class="block text-xs font-mono text-slate-300 mb-2">GitHub Repository URL</label>
-                <input
-                  v-model="form.githubUrl"
-                  type="url"
-                  placeholder="https://github.com/mohammed-alhwaiti/wasla"
-                  class="w-full bg-slate-900/90 border border-slate-800 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 rounded-xl px-4 py-3 text-xs text-white font-mono outline-none transition-all"
-                />
               </div>
             </div>
           </div>
@@ -539,6 +569,30 @@
         class="group relative backdrop-blur-2xl bg-slate-950/60 border border-slate-800 hover:border-gold-500/50 rounded-2xl p-6 transition-all duration-300 hover:shadow-[0_0_35px_rgba(212,175,55,0.18)] flex flex-col justify-between"
       >
         <div>
+          <!-- Optional Auto Live Preview or Uploaded Image Banner (Hidden cleanly if none) -->
+          <div
+            v-if="getAdminCardImage(project)"
+            class="relative mb-4 rounded-xl overflow-hidden border border-slate-800 bg-slate-950/80 aspect-video"
+          >
+            <img
+              :key="getAdminCardImage(project)"
+              :src="getAdminCardImage(project)"
+              :alt="project.title"
+              loading="lazy"
+              @error="handleAdminCardImageError(project)"
+              class="w-full h-full transition-transform duration-500 group-hover:scale-105"
+              :class="isAdminCardLivePreview(project) ? 'object-cover object-top' : 'object-contain p-2'"
+            />
+            <span
+              class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[9px] font-mono backdrop-blur-md border"
+              :class="isAdminCardLivePreview(project)
+                ? 'bg-slate-950/85 border-cyan-500/40 text-cyan-300'
+                : 'bg-slate-950/85 border-gold-500/40 text-gold-300'"
+            >
+              {{ isAdminCardLivePreview(project) ? 'Live URL Preview' : 'Uploaded Image' }}
+            </span>
+          </div>
+
           <!-- Card Header (Accent swatch, title, year, badge) -->
           <div class="flex items-start justify-between gap-4 mb-3">
             <div class="flex items-center gap-3">
@@ -608,8 +662,8 @@
           <!-- External Links -->
           <div class="flex items-center gap-2">
             <a
-              v-if="project.liveUrl"
-              :href="project.liveUrl"
+              v-if="getProjectLiveUrl(project)"
+              :href="getProjectLiveUrl(project)"
               target="_blank"
               rel="noopener noreferrer"
               class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-gold-500/40 text-slate-400 hover:text-gold-300 transition-colors"
@@ -688,7 +742,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { 
   FolderGit2, 
   Plus, 
@@ -702,7 +756,13 @@ import {
   AlertCircle 
 } from 'lucide-vue-next'
 import { adminApi } from '../../services/adminApi'
-import { resolveAssetUrl } from '../../services/portfolioService'
+import {
+  resolveAssetUrl,
+  resolveProjectMedia,
+  getProjectLiveUrl,
+  getProjectUploadedImage,
+  getLiveWebsitePreviewUrl
+} from '../../services/portfolioService'
 
 const emit = defineEmits(['stats-updated'])
 
@@ -719,8 +779,50 @@ const modalError = ref('')
 const editingProject = ref(null)
 const projectToDelete = ref(null)
 
+const fileInputRef = ref(null)
 const selectedFile = ref(null)
 const imagePreview = ref('')
+const formLivePreviewError = ref(false)
+const formUploadedPreviewError = ref(false)
+
+// Per-card image fallback stages ('auto' -> 'uploaded' -> 'none')
+const cardFallbackStage = reactive({})
+
+const getAdminCardKey = (project) => {
+  const media = resolveProjectMedia(project)
+  return `${project?.id || project?.title || 'proj'}::${media.livePreview}::${media.uploadedImage}`
+}
+
+const getAdminCardImage = (project) => {
+  if (!project) return ''
+  const media = resolveProjectMedia(project)
+  const key = getAdminCardKey(project)
+  const stage = cardFallbackStage[key] || 'auto'
+
+  if (stage === 'none') return ''
+  if (stage === 'uploaded') return media.uploadedImage || ''
+  return media.primary || ''
+}
+
+const isAdminCardLivePreview = (project) => {
+  if (!project) return false
+  const media = resolveProjectMedia(project)
+  const current = getAdminCardImage(project)
+  return Boolean(current && media.livePreview && current === media.livePreview)
+}
+
+const handleAdminCardImageError = (project) => {
+  if (!project) return
+  const media = resolveProjectMedia(project)
+  const key = getAdminCardKey(project)
+  const stage = cardFallbackStage[key] || 'auto'
+
+  if (stage === 'auto' && media.livePreview && media.uploadedImage) {
+    cardFallbackStage[key] = 'uploaded'
+  } else {
+    cardFallbackStage[key] = 'none'
+  }
+}
 
 const techStackInput = ref('')
 const form = ref({
@@ -790,11 +892,30 @@ const parsedTechTags = computed(() => {
     .filter(Boolean)
 })
 
+watch(() => form.value.liveUrl, () => {
+  formLivePreviewError.value = false
+})
+
+watch(() => [imagePreview.value, form.value.image], () => {
+  formUploadedPreviewError.value = false
+})
+
+const resolvedFormUploadedPreview = computed(() => {
+  if (formUploadedPreviewError.value) return ''
+  return imagePreview.value || resolveAssetUrl(form.value.image)
+})
+
+const autoFormLivePreview = computed(() => {
+  if (formLivePreviewError.value) return ''
+  return getLiveWebsitePreviewUrl(form.value.liveUrl)
+})
+
 const handleFileUpload = (event) => {
   const file = event.target.files?.[0]
   if (file) {
     selectedFile.value = file
     imagePreview.value = URL.createObjectURL(file)
+    formUploadedPreviewError.value = false
   }
 }
 
@@ -802,12 +923,18 @@ const removeSelectedImage = () => {
   selectedFile.value = null
   imagePreview.value = ''
   form.value.image = ''
+  formUploadedPreviewError.value = false
+  if (fileInputRef.value) {
+    fileInputRef.value.value = ''
+  }
 }
 
 const openCreateModal = () => {
   editingProject.value = null
   selectedFile.value = null
   imagePreview.value = ''
+  formLivePreviewError.value = false
+  formUploadedPreviewError.value = false
   modalError.value = ''
   techStackInput.value = 'Vue 3, Three.js, Tailwind CSS'
   form.value = {
@@ -837,8 +964,12 @@ const openCreateModal = () => {
 const openEditModal = (project) => {
   editingProject.value = project
   selectedFile.value = null
+  formLivePreviewError.value = false
+  formUploadedPreviewError.value = false
   modalError.value = ''
-  imagePreview.value = project.image || project.preview_image || project.previewImage || ''
+  const uploadedImg = getProjectUploadedImage(project)
+  const resolvedLiveUrl = getProjectLiveUrl(project)
+  imagePreview.value = uploadedImg
   techStackInput.value = (project.tech || []).join(', ')
   form.value = {
     ...project,
@@ -850,7 +981,9 @@ const openEditModal = (project) => {
     completion_date: project.completion_date || project.completionDate || project.year || '',
     year: project.year || project.completion_date || '',
     status: project.status || (project.isActive !== false ? 'active' : 'completed'),
-    image: project.image || project.preview_image || project.previewImage || '',
+    image: uploadedImg,
+    liveUrl: resolvedLiveUrl,
+    githubUrl: project.githubUrl || project.github_url || project.github_repository || '',
     isActive: project.isActive !== false && project.is_active !== false
   }
   isModalOpen.value = true
@@ -901,9 +1034,9 @@ const saveProject = async () => {
         accentColor: savedProject.accent_color || savedProject.accentColor || form.value.accentColor,
         description: savedProject.description || form.value.description,
         description_ar: savedProject.description_ar || savedProject.descriptionAr || form.value.description_ar,
-        image: savedProject.image || savedProject.thumbnail || savedProject.thumbnail_url || form.value.image,
-        liveUrl: savedProject.live_url || savedProject.liveUrl || form.value.liveUrl,
-        githubUrl: savedProject.github_url || savedProject.githubUrl || form.value.githubUrl,
+        image: getProjectUploadedImage(savedProject),
+        liveUrl: getProjectLiveUrl(savedProject),
+        githubUrl: savedProject.github_url || savedProject.githubUrl || savedProject.github_repository || form.value.githubUrl,
         badge: savedProject.badge || form.value.badge,
         isActive: savedProject.is_active !== undefined ? Boolean(savedProject.is_active) : form.value.isActive
       }

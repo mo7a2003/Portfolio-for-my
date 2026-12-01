@@ -1,26 +1,38 @@
 import { ref, computed } from 'vue'
 
-export const lang = ref(localStorage.getItem('portfolio_lang') || 'en')
+export const lang = ref(typeof localStorage !== 'undefined' ? (localStorage.getItem('portfolio_lang') || 'en') : 'en')
 
 export const isRtl = computed(() => lang.value === 'ar')
 
+export const applyLanguageToDom = (code = lang.value) => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr'
+    document.documentElement.lang = code
+  }
+}
+
+export const initLanguage = () => {
+  applyLanguageToDom(lang.value)
+}
+
+// Synchronize HTML dir & lang immediately on initial script load
+applyLanguageToDom(lang.value)
+
 export const toggleLang = () => {
   lang.value = lang.value === 'en' ? 'ar' : 'en'
-  localStorage.setItem('portfolio_lang', lang.value)
-  if (typeof document !== 'undefined') {
-    document.documentElement.dir = isRtl.value ? 'rtl' : 'ltr'
-    document.documentElement.lang = lang.value
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem('portfolio_lang', lang.value)
   }
+  applyLanguageToDom(lang.value)
 }
 
 export const setLang = (newLang) => {
   if (newLang === 'ar' || newLang === 'en') {
     lang.value = newLang
-    localStorage.setItem('portfolio_lang', lang.value)
-    if (typeof document !== 'undefined') {
-      document.documentElement.dir = isRtl.value ? 'rtl' : 'ltr'
-      document.documentElement.lang = lang.value
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('portfolio_lang', lang.value)
     }
+    applyLanguageToDom(lang.value)
   }
 }
 

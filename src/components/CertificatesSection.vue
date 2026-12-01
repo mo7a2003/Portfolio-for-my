@@ -109,16 +109,18 @@
               <strong class="text-white">{{ cert.project }}</strong>
             </div>
 
-            <!-- Certificate Preview Image (If uploaded) -->
+            <!-- Certificate Preview Image (Hidden cleanly if missing or failed to load) -->
             <div 
-              v-if="cert.image_url || cert.image" 
+              v-if="getCertImage(cert)" 
               class="mb-4 overflow-hidden rounded-2xl border border-white/10 bg-slate-950/60 h-36 relative group/img cursor-pointer"
-              @click.stop="openImageModal(resolveAssetUrl(cert.image_url || cert.image))"
+              @click.stop="openImageModal(getCertImage(cert))"
             >
               <img 
-                :src="resolveAssetUrl(cert.image_url || cert.image)" 
+                :src="getCertImage(cert)" 
                 :alt="getLocalized(cert, 'title', cert.title)" 
+                loading="lazy"
                 class="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-500" 
+                @error="markCertImageFailed(cert)"
               />
               <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity flex items-end p-3 justify-between pointer-events-none">
                 <span class="text-[11px] font-mono text-cyan-300 font-semibold flex items-center gap-1.5">
@@ -147,9 +149,9 @@
 
             <div class="flex items-center gap-2">
               <button
-                v-if="cert.image_url || cert.image"
+                v-if="getCertImage(cert)"
                 type="button"
-                @click.stop="openImageModal(resolveAssetUrl(cert.image_url || cert.image))"
+                @click.stop="openImageModal(getCertImage(cert))"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 text-cyan-300 font-mono text-[11px] font-semibold transition-all cursor-pointer shrink-0 shadow-sm"
                 title="Inspect uploaded scan image"
               >
@@ -351,7 +353,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { lang, isRtl, t, getLocalized } from '@/services/siteLanguage'
 import { resolveAssetUrl } from '@/services/portfolioService'
 
@@ -364,6 +366,19 @@ const props = defineProps({
 
 const selectedCertificate = ref(null)
 const selectedImage = ref(null)
+const failedCertImages = reactive({})
+
+const getCertImage = (cert) => {
+  if (!cert) return ''
+  const key = cert.id || cert.title
+  if (failedCertImages[key]) return ''
+  return resolveAssetUrl(cert.image_url || cert.image || '')
+}
+
+const markCertImageFailed = (cert) => {
+  if (!cert) return
+  failedCertImages[cert.id || cert.title] = true
+}
 
 const openImageModal = (imgUrl) => {
   if (imgUrl) {

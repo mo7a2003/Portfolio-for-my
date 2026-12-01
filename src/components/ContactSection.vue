@@ -102,8 +102,21 @@
                     <span 
                       class="w-8 h-8 rounded-xl flex items-center justify-center border border-white/10 transition-transform duration-300 group-hover/chat:scale-110"
                       :style="{ backgroundColor: `${chat.color}18`, color: chat.color }"
-                      v-html="chat.svg"
-                    ></span>
+                    >
+                      <svg
+                        class="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        :fill="chat.isStroke ? 'none' : 'currentColor'"
+                        :stroke="chat.isStroke ? 'currentColor' : 'none'"
+                      >
+                        <path
+                          :d="chat.svgPath"
+                          :stroke-linecap="chat.isStroke ? 'round' : undefined"
+                          :stroke-linejoin="chat.isStroke ? 'round' : undefined"
+                          :stroke-width="chat.isStroke ? '2' : undefined"
+                        />
+                      </svg>
+                    </span>
                     <span class="text-xs font-mono text-slate-500 group-hover/chat:text-white group-hover/chat:translate-x-0.5 group-hover/chat:-translate-y-0.5 transition-all">
                       ↗
                     </span>
@@ -302,8 +315,21 @@
                 <span 
                   class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center border border-white/[0.08] transition-transform duration-300 group-hover/soc:scale-110"
                   :style="{ backgroundColor: `${social.color}15`, color: social.color }"
-                  v-html="social.svg"
-                ></span>
+                >
+                  <svg
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    :fill="social.isStroke ? 'none' : 'currentColor'"
+                    :stroke="social.isStroke ? 'currentColor' : 'none'"
+                  >
+                    <path
+                      :d="social.svgPath"
+                      :stroke-linecap="social.isStroke ? 'round' : undefined"
+                      :stroke-linejoin="social.isStroke ? 'round' : undefined"
+                      :stroke-width="social.isStroke ? '2' : undefined"
+                    />
+                  </svg>
+                </span>
                 <div class="min-w-0">
                   <div class="text-xs font-bold text-white group-hover/soc:text-amber-300 transition-colors truncate">
                     {{ social.name }}
@@ -403,32 +429,43 @@ const findDynamicUrl = (keywords, fallbackUrl) => {
   return fallbackUrl
 }
 
-const DEFAULT_SVG_MAP = {
-  whatsapp: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>',
-  telegram: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>',
-  discord: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>',
-  github: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>',
-  linkedin: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>',
-  behance: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.372 0 0 5.373 0 12s5.372 12 12 12 12-5.373 12-12S18.628 0 12 0zm9.885 11.441c-2.575-.422-4.943-.445-7.103-.073-.244-.563-.497-1.125-.767-1.68 2.31-1 4.165-2.358 5.548-4.082 1.35 1.594 2.197 3.619 2.322 5.835zm-3.842-7.282c-1.205 1.554-2.868 2.783-4.986 3.68-1.016-1.861-2.178-3.676-3.488-5.438.779-.197 1.591-.304 2.431-.304 2.275 0 4.368.779 6.043 2.062zm-10.516-.993c1.331 1.742 2.511 3.538 3.537 5.381-2.43.715-5.331 1.082-8.684 1.105.692-2.835 2.601-5.193 5.147-6.486zm-5.44 8.834l.013-.256c3.849-.005 7.169-.448 9.95-1.322.233.475.456.952.67 1.432-3.38 1.057-6.165 3.222-8.337 6.48-1.432-1.719-2.296-3.927-2.296-6.334zm3.829 7.81c1.969-3.088 4.482-5.098 7.598-6.027.928 2.42 1.609 4.91 2.043 7.46-3.349 1.291-6.953.666-9.641-1.433zm11.686.43c-.438-2.353-1.08-4.653-1.92-6.897 1.876-.265 3.94-.196 6.199.196-.437 2.786-2.028 5.192-4.279 6.701z"/></svg>',
-  x: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
-  instagram: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>',
-  facebook: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>',
-  generic: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>'
-}
-
-const resolveSvgForPlatform = (platformKey) => {
-  const key = (platformKey || '').toLowerCase()
-  for (const [k, svg] of Object.entries(DEFAULT_SVG_MAP)) {
-    if (key.includes(k)) return svg
+const isValidConfiguredSocialUrl = (url) => {
+  if (!url || typeof url !== 'string') return false
+  const trimmed = url.trim()
+  if (!trimmed || trimmed === '#' || trimmed.toLowerCase().startsWith('mailto:')) return false
+  if (trimmed.includes('example.com') || trimmed.includes('demo.dev')) return false
+  if (/^https?:\/\/(www\.)?(github\.com|linkedin\.com|instagram\.com|facebook\.com|x\.com|twitter\.com|dribbble\.com|behance\.net|t\.me|discord\.gg|discord\.com)\/?$/i.test(trimmed)) {
+    return false
   }
-  if (key.includes('twitter')) return DEFAULT_SVG_MAP.x
-  if (key.includes('dribbble')) return DEFAULT_SVG_MAP.behance
-  return DEFAULT_SVG_MAP.generic
+  return true
 }
 
-// Priority Direct Chat Channels (WhatsApp, Telegram, Discord, etc.) dynamically filtered from Database & Profile
+const DEFAULT_SVG_PATH_MAP = {
+  whatsapp: { path: 'M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z', isStroke: false },
+  telegram: { path: 'M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z', isStroke: false },
+  discord: { path: 'M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z', isStroke: false },
+  github: { path: 'M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z', isStroke: false },
+  linkedin: { path: 'M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z', isStroke: false },
+  behance: { path: 'M12 0C5.372 0 0 5.373 0 12s5.372 12 12 12 12-5.373 12-12S18.628 0 12 0zm9.885 11.441c-2.575-.422-4.943-.445-7.103-.073-.244-.563-.497-1.125-.767-1.68 2.31-1 4.165-2.358 5.548-4.082 1.35 1.594 2.197 3.619 2.322 5.835zm-3.842-7.282c-1.205 1.554-2.868 2.783-4.986 3.68-1.016-1.861-2.178-3.676-3.488-5.438.779-.197 1.591-.304 2.431-.304 2.275 0 4.368.779 6.043 2.062zm-10.516-.993c1.331 1.742 2.511 3.538 3.537 5.381-2.43.715-5.331 1.082-8.684 1.105.692-2.835 2.601-5.193 5.147-6.486zm-5.44 8.834l.013-.256c3.849-.005 7.169-.448 9.95-1.322.233.475.456.952.67 1.432-3.38 1.057-6.165 3.222-8.337 6.48-1.432-1.719-2.296-3.927-2.296-6.334zm3.829 7.81c1.969-3.088 4.482-5.098 7.598-6.027.928 2.42 1.609 4.91 2.043 7.46-3.349 1.291-6.953.666-9.641-1.433zm11.686.43c-.438-2.353-1.08-4.653-1.92-6.897 1.876-.265 3.94-.196 6.199.196-.437 2.786-2.028 5.192-4.279 6.701z', isStroke: false },
+  x: { path: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z', isStroke: false },
+  instagram: { path: 'M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z', isStroke: false },
+  facebook: { path: 'M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z', isStroke: false },
+  generic: { path: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1', isStroke: true }
+}
+
+const resolveSvgPathForPlatform = (platformKey) => {
+  const key = (platformKey || '').toLowerCase()
+  for (const [k, icon] of Object.entries(DEFAULT_SVG_PATH_MAP)) {
+    if (key.includes(k)) return icon
+  }
+  if (key.includes('twitter')) return DEFAULT_SVG_PATH_MAP.x
+  if (key.includes('dribbble')) return DEFAULT_SVG_PATH_MAP.behance
+  return DEFAULT_SVG_PATH_MAP.generic
+}
+
+// Priority Direct Chat Channels (WhatsApp, Telegram, Discord) dynamically filtered from Database & API Profile ONLY
 const directChatChannels = computed(() => {
-  const profile = currentProfile.value || {}
+  const apiProfile = props.profile || {}
   const presets = [
     {
       id: 'whatsapp',
@@ -437,8 +474,9 @@ const directChatChannels = computed(() => {
       handle: 'Instant Chat',
       color: '#10b981',
       sort_order: 1,
-      profileUrl: profile.whatsapp,
-      svg: DEFAULT_SVG_MAP.whatsapp
+      profileUrl: apiProfile.whatsapp,
+      svgPath: DEFAULT_SVG_PATH_MAP.whatsapp.path,
+      isStroke: false
     },
     {
       id: 'telegram',
@@ -447,8 +485,9 @@ const directChatChannels = computed(() => {
       handle: '@mohammed_alhwaiti',
       color: '#00f2fe',
       sort_order: 2,
-      profileUrl: profile.telegram,
-      svg: DEFAULT_SVG_MAP.telegram
+      profileUrl: apiProfile.telegram,
+      svgPath: DEFAULT_SVG_PATH_MAP.telegram.path,
+      isStroke: false
     },
     {
       id: 'discord',
@@ -457,8 +496,9 @@ const directChatChannels = computed(() => {
       handle: 'alhwaiti.dev',
       color: '#818cf8',
       sort_order: 3,
-      profileUrl: profile.discord,
-      svg: DEFAULT_SVG_MAP.discord
+      profileUrl: apiProfile.discord,
+      svgPath: DEFAULT_SVG_PATH_MAP.discord.path,
+      isStroke: false
     }
   ]
 
@@ -468,13 +508,12 @@ const directChatChannels = computed(() => {
     const dyn = findDynamicChannel(def.keywords)
     let url = ''
 
-    if (dyn && dyn.url && typeof dyn.url === 'string' && dyn.url.trim() && dyn.url !== '#' && !dyn.url.includes('example.com')) {
+    if (dyn && isValidConfiguredSocialUrl(dyn.url)) {
       url = dyn.url.trim()
-    } else if (def.profileUrl && typeof def.profileUrl === 'string' && def.profileUrl.trim() && def.profileUrl !== '#' && !def.profileUrl.includes('example.com')) {
+    } else if (isValidConfiguredSocialUrl(def.profileUrl)) {
       url = def.profileUrl.trim()
     }
 
-    // Only include if the platform is actually registered with a valid URL
     if (url) {
       channels.push({
         ...def,
@@ -493,9 +532,9 @@ const directChatChannels = computed(() => {
     .sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99))
 })
 
-// Complete Social & Developer Network Matrix: Only platforms present in DB/Profile are shown
+// Complete Social & Developer Network Matrix: ONLY platforms present in DB/API Profile are shown
 const socialNetworkCards = computed(() => {
-  const profile = currentProfile.value || {}
+  const apiProfile = props.profile || {}
   const presets = [
     {
       id: 'github',
@@ -504,8 +543,9 @@ const socialNetworkCards = computed(() => {
       handle: '@mohammed-alhwaiti',
       color: '#f8fafc',
       sort_order: 4,
-      profileUrl: profile.github,
-      svg: DEFAULT_SVG_MAP.github
+      profileUrl: apiProfile.github,
+      svgPath: DEFAULT_SVG_PATH_MAP.github.path,
+      isStroke: false
     },
     {
       id: 'linkedin',
@@ -514,8 +554,9 @@ const socialNetworkCards = computed(() => {
       handle: 'in/mohammed-alhwaiti',
       color: '#38bdf8',
       sort_order: 5,
-      profileUrl: profile.linkedin,
-      svg: DEFAULT_SVG_MAP.linkedin
+      profileUrl: apiProfile.linkedin,
+      svgPath: DEFAULT_SVG_PATH_MAP.linkedin.path,
+      isStroke: false
     },
     {
       id: 'behance',
@@ -524,8 +565,9 @@ const socialNetworkCards = computed(() => {
       handle: '@mohammed-alhwaiti',
       color: '#ec4899',
       sort_order: 6,
-      profileUrl: profile.behance || profile.dribbble,
-      svg: DEFAULT_SVG_MAP.behance
+      profileUrl: apiProfile.behance || apiProfile.dribbble,
+      svgPath: DEFAULT_SVG_PATH_MAP.behance.path,
+      isStroke: false
     },
     {
       id: 'x',
@@ -534,8 +576,9 @@ const socialNetworkCards = computed(() => {
       handle: '@alhwaiti_dev',
       color: '#f59e0b',
       sort_order: 7,
-      profileUrl: profile.x || profile.twitter,
-      svg: DEFAULT_SVG_MAP.x
+      profileUrl: apiProfile.x || apiProfile.twitter,
+      svgPath: DEFAULT_SVG_PATH_MAP.x.path,
+      isStroke: false
     },
     {
       id: 'instagram',
@@ -544,8 +587,9 @@ const socialNetworkCards = computed(() => {
       handle: '@mohammed.alhwaiti',
       color: '#ff5500',
       sort_order: 8,
-      profileUrl: profile.instagram,
-      svg: DEFAULT_SVG_MAP.instagram
+      profileUrl: apiProfile.instagram,
+      svgPath: DEFAULT_SVG_PATH_MAP.instagram.path,
+      isStroke: false
     },
     {
       id: 'facebook',
@@ -554,8 +598,9 @@ const socialNetworkCards = computed(() => {
       handle: 'mohammed.alhwaiti',
       color: '#60a5fa',
       sort_order: 9,
-      profileUrl: profile.facebook,
-      svg: DEFAULT_SVG_MAP.facebook
+      profileUrl: apiProfile.facebook,
+      svgPath: DEFAULT_SVG_PATH_MAP.facebook.path,
+      isStroke: false
     }
   ]
 
@@ -565,9 +610,9 @@ const socialNetworkCards = computed(() => {
     const dyn = findDynamicChannel(def.keywords)
     let url = ''
 
-    if (dyn && dyn.url && typeof dyn.url === 'string' && dyn.url.trim() && dyn.url !== '#' && !dyn.url.includes('example.com')) {
+    if (dyn && isValidConfiguredSocialUrl(dyn.url)) {
       url = dyn.url.trim()
-    } else if (def.profileUrl && typeof def.profileUrl === 'string' && def.profileUrl.trim() && def.profileUrl !== '#' && !def.profileUrl.includes('example.com')) {
+    } else if (isValidConfiguredSocialUrl(def.profileUrl)) {
       url = def.profileUrl.trim()
     }
 
@@ -584,14 +629,15 @@ const socialNetworkCards = computed(() => {
     }
   }
 
-  // Append any extra custom social channels added in Admin (e.g. VibeLocate, YouTube, etc.)
+  // Append any extra custom social channels added in Admin (excluding email/mailto already shown in email card)
   if (Array.isArray(props.socialLinks)) {
-    const builtInKeywords = ['whatsapp', 'wa', 'telegram', 'tg', 'discord', 'github', 'git', 'linkedin', 'behance', 'dribbble', 'x', 'twitter', 'instagram', 'ig', 'facebook', 'fb']
+    const builtInKeywords = ['whatsapp', 'wa', 'telegram', 'tg', 'discord', 'github', 'git', 'linkedin', 'behance', 'dribbble', 'x', 'twitter', 'instagram', 'ig', 'facebook', 'fb', 'email', 'mail']
     props.socialLinks.forEach((item) => {
       if (item.is_active === false || item.is_active === 0) return
       const p = (item.platform || item.name || '').toLowerCase()
       const isBuiltIn = builtInKeywords.some((k) => p.includes(k))
-      if (!isBuiltIn && item.url && typeof item.url === 'string' && item.url.trim() && item.url !== '#' && !item.url.includes('example.com')) {
+      if (!isBuiltIn && isValidConfiguredSocialUrl(item.url)) {
+        const icon = resolveSvgPathForPlatform(p)
         activeCards.push({
           id: item.id || p,
           name: item.name || item.platform,
@@ -600,7 +646,8 @@ const socialNetworkCards = computed(() => {
           sort_order: item.sort_order || 99,
           url: item.url.trim(),
           is_active: true,
-          svg: resolveSvgForPlatform(p)
+          svgPath: icon.path,
+          isStroke: icon.isStroke
         })
       }
     })

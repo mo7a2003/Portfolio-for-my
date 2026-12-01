@@ -2,10 +2,41 @@ import apiClient, { API_BASE_URL, BACKEND_ORIGIN } from './apiClient'
 import { personalInfo, projects as defaultProjects, skills as defaultSkills, defaultCertificates, defaultSocialLinks } from '../data/portfolioData'
 import { profileState, setProfileState, resolveProfileAvatar, resolveProfilePortrait } from './profileState'
 
+const LEGACY_PLACEHOLDER_PATHS = new Set([
+  '/projects/wasla-preview.svg',
+  '/projects/wafarcash-preview.svg',
+  '/projects/vibelocate-preview.svg',
+  '/projects/lumiere-preview.svg',
+  '/projects/wasla-3d.png',
+  '/mohammed-portrait.png',
+  '/developer-portrait.jpg',
+  '/mohammed-avatar.jpg'
+])
+
+/**
+ * Upgrade any non-localhost http:// URL to https:// to prevent Mixed Content warnings.
+ */
+export function ensureHttpsUrl(url) {
+  if (!url || typeof url !== 'string') return ''
+  let trimmed = url.trim()
+  if (!trimmed || trimmed === '#') return ''
+
+  if (trimmed.startsWith('http://') && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(trimmed)) {
+    trimmed = 'https://' + trimmed.slice(7)
+  }
+
+  return trimmed
+}
+
 export function resolveAssetUrl(url) {
   if (!url || typeof url !== 'string') return ''
   let trimmed = url.trim()
   if (!trimmed) return ''
+
+  // Never serve legacy local placeholder files even if cached in localStorage
+  if (LEGACY_PLACEHOLDER_PATHS.has(trimmed.toLowerCase())) {
+    return ''
+  }
 
   // Rewrite any lingering localhost / 127.0.0.1 backend URLs to the production Render origin
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(trimmed)) {
@@ -13,9 +44,7 @@ export function resolveAssetUrl(url) {
   }
 
   // Force HTTPS on all non-localhost URLs to prevent Mixed Content warnings
-  if (trimmed.startsWith('http://') && !/^(http:\/\/(localhost|127\.0\.0\.1))/i.test(trimmed)) {
-    trimmed = trimmed.replace(/^http:\/\//i, 'https://')
-  }
+  trimmed = ensureHttpsUrl(trimmed)
 
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
     return trimmed
@@ -29,53 +58,140 @@ export function resolveAssetUrl(url) {
 }
 
 /**
- * Helper to generate a live website screenshot / preview URL from a project's live URL
+ * Unified getter for a project's live website URL across all backend/frontend field aliases.
+ * Automatically upgrades http:// to https:// (except localhost).
+ */
+export function getProjectLiveUrl(project) {
+  if (!project || typeof project !== 'object') return ''
+  const raw =
+    project.live_url ||
+    project.liveUrl ||
+    project.live_demo_url ||
+    project.liveDemoUrl ||
+    project.demo_url ||
+    project.demoUrl ||
+    project.website_url ||
+    project.websiteUrl ||
+    project.url ||
+    ''
+
+  return ensureHttpsUrl(raw)
+}
+
+/**
+ * Unified getter for a project's uploaded image from the database across all field aliases.
+ * Returns '' if no real uploaded image exists (never returns static placeholders).
+ */
+export function getProjectUploadedImage(project) {
+  if (!project || typeof project !== 'object') return ''
+  const candidates = [
+    project.image_url,
+    project.imageUrl,
+    project.image,
+    project.thumbnail_url,
+    project.thumbnailUrl,
+    project.thumbnail,
+    project.preview_image,
+    project.previewImage
+  ]
+
+  for (const candidate of candidates) {
+    const resolved = resolveAssetUrl(candidate)
+    if (resolved) return resolved
+  }
+
+  return ''
+}
+
+/**
+ * Generate an automatic HTTPS website screenshot URL via WordPress mShots.
+ * Returns '' for empty, malformed, local, or placeholder URLs.
  */
 export function getLiveWebsitePreviewUrl(url) {
   if (!url || typeof url !== 'string') return ''
   let clean = url.trim()
-  if (!clean || clean === '#' || clean.includes('example.com') || clean.includes('demo.dev') || clean.includes('.local')) {
+  if (!clean || clean === '#') return ''
+
+  // Reject local URLs directly (mShots cannot screenshot localhost)
+  if (/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(clean)) {
     return ''
   }
 
-  // Ensure HTTPS
+  // Upgrade http:// to https:// or prepend https:// if scheme omitted
   if (clean.startsWith('http://')) {
     clean = 'https://' + clean.slice(7)
   } else if (!clean.startsWith('https://')) {
     clean = 'https://' + clean
   }
 
-  // Exclude localhost
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(clean)) {
+  // Validate URL structure and filter out non-public/dummy domains
+  try {
+    const parsed = new URL(clean)
+    if (parsed.protocol !== 'https:') return ''
+    const host = parsed.hostname.toLowerCase()
+    if (
+      !host ||
+      !host.includes('.') ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host.endsWith('.local') ||
+      host.endsWith('.test') ||
+      host === 'example.com' ||
+      host.endsWith('.example.com') ||
+      host === 'demo.dev' ||
+      host.endsWith('.demo.dev')
+    ) {
+      return ''
+    }
+  } catch {
     return ''
   }
 
-  return `https://image.thum.io/get/width/1200/crop/800/noanimate/${encodeURIComponent(clean)}`
+  return `https://s0.wp.com/mshots/v1/${encodeURIComponent(clean)}?w=1200&h=800`
 }
 
 /**
  * Intelligent project media resolver:
- * 1. Checks if project has live website screenshot URL
- * 2. Checks uploaded database image (project.image / project.image_url / thumbnail)
- * 3. Returns { livePreview, uploadedImage, primary }
+ * 1. Priority 1: Live website preview screenshot (via HTTPS mShots) if a valid live URL exists
+ * 2. Priority 2: Uploaded database image (image_url / image / thumbnail_url / thumbnail / preview_image)
+ * 3. Priority 3: '' (no static placeholder image)
  */
 export function resolveProjectMedia(project) {
   if (!project || typeof project !== 'object') {
-    return { livePreview: '', uploadedImage: '', primary: '' }
+    return { liveUrl: '', livePreview: '', uploadedImage: '', primary: '', sourceType: 'none' }
   }
 
-  const liveUrl = project.liveUrl || project.live_url || project.url || project.demo_url || project.website_url || ''
+  const liveUrl = getProjectLiveUrl(project)
   const livePreview = getLiveWebsitePreviewUrl(liveUrl)
+  const uploadedImage = getProjectUploadedImage(project)
 
-  const rawImage = project.image || project.thumbnail_url || project.thumbnail || project.previewImage || project.preview_image || ''
-  const uploadedImage = resolveAssetUrl(rawImage)
+  if (livePreview) {
+    return {
+      liveUrl,
+      livePreview,
+      uploadedImage,
+      primary: livePreview,
+      sourceType: 'live'
+    }
+  }
 
-  const primary = livePreview || uploadedImage || ''
+  if (uploadedImage) {
+    return {
+      liveUrl,
+      livePreview: '',
+      uploadedImage,
+      primary: uploadedImage,
+      sourceType: 'uploaded'
+    }
+  }
 
   return {
-    livePreview,
-    uploadedImage,
-    primary
+    liveUrl,
+    livePreview: '',
+    uploadedImage: '',
+    primary: '',
+    sourceType: 'none'
   }
 }
 
@@ -183,9 +299,10 @@ export function normalizeSkill(s) {
 export function normalizeProject(p) {
   if (!p || typeof p !== 'object') return null
 
-  // 1. Image URL resolution
-  const rawImage = p.image || p.thumbnail_url || p.thumbnailUrl || p.thumbnail || p.preview_image || p.previewImage || p.image_url || p.imageUrl || ''
-  const resolvedImage = resolveAssetUrl(rawImage)
+  // 1. Unified Image & Live URL resolution (all aliases normalized + HTTPS enforced)
+  const resolvedImage = getProjectUploadedImage(p)
+  const resolvedLiveUrl = getProjectLiveUrl(p)
+  const resolvedGithubUrl = ensureHttpsUrl(p.githubUrl || p.github_url || p.github_repository || p.repo_url || '')
 
   // 2. Tech stack normalization (array of strings)
   let tech = p.tech || p.technologies || p.tech_stack || []
@@ -254,14 +371,22 @@ export function normalizeProject(p) {
     isActive: p.isActive !== false && p.is_active !== false && p.status !== 'draft',
     is_active: p.isActive !== false && p.is_active !== false && p.status !== 'draft',
     image: resolvedImage || '',
+    image_url: resolvedImage || '',
+    imageUrl: resolvedImage || '',
     thumbnail: resolvedImage || '',
     thumbnail_url: resolvedImage || '',
+    thumbnailUrl: resolvedImage || '',
     previewImage: resolvedImage || '',
     preview_image: resolvedImage || '',
-    liveUrl: p.liveUrl || p.live_url || p.demo_url || p.url || '',
-    live_url: p.liveUrl || p.live_url || p.demo_url || p.url || '',
-    githubUrl: p.githubUrl || p.github_url || p.repo_url || '',
-    github_url: p.githubUrl || p.github_url || p.repo_url || '',
+    liveUrl: resolvedLiveUrl,
+    live_url: resolvedLiveUrl,
+    live_demo_url: resolvedLiveUrl,
+    demo_url: resolvedLiveUrl,
+    website_url: resolvedLiveUrl,
+    url: resolvedLiveUrl,
+    githubUrl: resolvedGithubUrl,
+    github_url: resolvedGithubUrl,
+    github_repository: resolvedGithubUrl,
     accentColor: p.accentColor || p.accent_color || '#ff5500',
     accent_color: p.accentColor || p.accent_color || '#ff5500',
     badge: p.badge || 'Featured Showcase',
@@ -444,6 +569,14 @@ export const portfolioService = {
         } catch {}
       }
 
+      // 4C. Extract Published Articles from aggregated payload
+      const rawArticles = extractArray(unwrappedPortfolio.articles || unwrappedPortfolio.posts, 'articles')
+      if (rawArticles.length) {
+        try {
+          localStorage.setItem('cached_portfolio_articles', JSON.stringify(rawArticles))
+        } catch {}
+      }
+
       // 5. Merge Profile with cached admin updates & global reactive profileState
       const apiProfile = unwrappedPortfolio.profile || unwrappedPortfolio.personal_info || {}
       let cachedProfile = {}
@@ -519,6 +652,7 @@ export const portfolioService = {
         profile: { ...syncedProfile },
         projects: normalizedProjects,
         skills: normalizedSkills,
+        articles: rawArticles,
         certificates: rawCertificates.length 
           ? rawCertificates.map(normalizeCertificate).filter(Boolean) 
           : defaultCertificates.map(normalizeCertificate).filter(Boolean),

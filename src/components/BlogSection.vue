@@ -32,6 +32,16 @@
         <span>{{ isRtl ? 'جاري تحميل المقالات الهندسية...' : 'Loading engineering insights...' }}</span>
       </div>
 
+      <!-- Empty State (If no published articles exist in DB) -->
+      <div
+        v-else-if="displayPosts.length === 0"
+        class="py-14 px-6 rounded-3xl backdrop-blur-xl bg-white/[0.03] border border-white/[0.08] text-center max-w-xl mx-auto"
+      >
+        <p class="text-sm font-mono text-slate-400">
+          {{ isRtl ? 'لا توجد مقالات منشورة حالياً. ستظهر المقالات الجديدة فور نشرها من لوحة التحكم.' : 'No published articles yet. New engineering insights will appear here once published from the dashboard.' }}
+        </p>
+      </div>
+
       <!-- Multi-Panel Glass Articles Grid -->
       <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
         <article
@@ -45,11 +55,12 @@
             
             <!-- Real Uploaded Cover Image from DB if available -->
             <img 
-              v-if="post.image" 
+              v-if="post.image && !failedArticleImages[post.id]" 
               :src="post.image" 
               :alt="post.title" 
+              loading="lazy"
               class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-              @error="(e) => post.image = ''"
+              @error="failedArticleImages[post.id] = true"
             />
 
             <!-- Sleek Fallback Cyber Code / Vector Telemetry Graphic (if no image in DB) -->
@@ -150,8 +161,13 @@
         </div>
 
         <!-- Cover Image in Modal if available -->
-        <div v-if="activePost.image" class="mb-6 rounded-2xl overflow-hidden border border-white/10 max-h-64">
-          <img :src="activePost.image" :alt="activePost.title" class="w-full h-full object-cover" />
+        <div v-if="activePost.image && !failedArticleImages[activePost.id]" class="mb-6 rounded-2xl overflow-hidden border border-white/10 max-h-64">
+          <img
+            :src="activePost.image"
+            :alt="activePost.title"
+            class="w-full h-full object-cover"
+            @error="failedArticleImages[activePost.id] = true"
+          />
         </div>
 
         <div class="prose prose-invert text-sm text-slate-300 leading-relaxed space-y-4 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar whitespace-pre-line">
@@ -181,7 +197,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import apiClient from '../services/apiClient'
 import { resolveAssetUrl, extractArray } from '../services/portfolioService'
 import { lang, isRtl } from '../services/siteLanguage'
@@ -195,73 +211,22 @@ const props = defineProps({
 
 const activePost = ref(null)
 const apiArticles = ref([])
+const hasFetchedApi = ref(false)
 const isLoading = ref(true)
+const failedArticleImages = reactive({})
 
 const openPost = (post) => {
   activePost.value = post
 }
 
-// Initial curated fallback insights (used if DB articles are empty)
-const defaultPosts = [
-  {
-    id: 'default_1',
-    tag: 'Three.js & WebGL',
-    tag_ar: 'Three.js ورسومات 3D',
-    readTime: '6 min read',
-    readTime_ar: '6 دقائق قراءة',
-    date: 'Oct 2024',
-    title: 'Architecting 60fps 3D Web Apps with Three.js and Vue 3',
-    title_ar: 'بناء تطبيقات ويب ثلاثية الأبعاد بسرعة 60 إطاراً في الثانية باستخدام Three.js و Vue 3',
-    summary: 'Strategies for memory lifecycle management, instanced geometry batching, and reactive camera tracking inside Vue 3 Composition API.',
-    summary_ar: 'استراتيجيات إدارة الذاكرة، تجميع الأشكال الهندسية، وتتبع الكاميرا التفاعلي داخل نظام Vue 3 Composition API.',
-    content: 'Building high-framerate 3D experiences on the modern web demands rigorous control over WebGL render loops and garbage collection. In Vue 3, integrating Three.js requires careful unmounting of textures, geometry buffers, and animation frame IDs to prevent memory leaks during client-side navigation.\n\nBy leveraging ACESFilmicToneMapping and PBR roughness-metallic shading models, we achieve photorealistic metallic gold and crystal caustics without overburdening mobile GPUs.',
-    content_ar: 'يتطلب بناء تجارب ثلاثية الأبعاد بمعدل إطارات مرتفع على الويب تحكماً دقيقاً في دورات معالجة WebGL والتخلص التلقائي من الذاكرة الزائدة. يتيح دمج Three.js مع Vue 3 إمكانية تحرير الخامات والـ buffers بدقة لمنع تسريب الذاكرة.',
-    codeSnippet: '// Clean disposal pattern in Vue 3\nonBeforeUnmount(() => {\n  cancelAnimationFrame(rafId)\n  renderer.dispose()\n  scene.clear()\n})',
-    image: ''
-  },
-  {
-    id: 'default_2',
-    tag: 'CSS & UI/UX',
-    tag_ar: 'تصميم الواجهات UI/UX',
-    readTime: '5 min read',
-    readTime_ar: '5 دقائق قراءة',
-    date: 'Sep 2024',
-    title: 'The Mathematics of Hyper-Realistic Glassmorphism in Cyber Interfaces',
-    title_ar: 'هندسة تأثير الزجاج ثلاثي الأبعاد في واجهات السايبر المستقبلية',
-    summary: 'How multi-layered backdrop filters, specular noise overlays, and micro-border gradients create authentic crystal depth.',
-    summary_ar: 'كيفية دمج الفلاتر الضبابية المتعددة والانعكاسات الحافة لإنتاج عمق زجاجي كريستالي حقيقي دون التأثير على الأداء.',
-    content: 'Glassmorphism is more than just applying a CSS blur. To make glass feel physical and tangible in dark cyber environments, you need subtle specular highlights on top edges and deep obsidian shadows underneath.',
-    content_ar: 'تأثير Glassmorphism يتجاوز مجرد إضافة خلفية ضبابية؛ بل يعتمد على دمج انعكاسات ضوئية على الحواف العلوية مع تظليل عميق أسفل البطاقات الزجاجية.',
-    codeSnippet: '.glass-card {\n  background: linear-gradient(135deg, rgba(15,23,42,0.6), rgba(7,9,14,0.85));\n  backdrop-filter: blur(16px);\n  border: 1px solid rgba(255, 255, 255, 0.08);\n}',
-    image: ''
-  },
-  {
-    id: 'default_3',
-    tag: 'Fintech & Case Study',
-    tag_ar: 'تقنية مالية ودراسة حالة',
-    readTime: '7 min read',
-    readTime_ar: '7 دقائق قراءة',
-    date: 'Aug 2024',
-    title: 'From Concept to 1st Place: Engineering the WAFARCASH 3D Analytics Engine',
-    title_ar: 'من الفكرة إلى المركز الأول: هندسة محرك التحليلات ثلاثي الأبعاد لتطبيق وفّر كاش',
-    summary: 'A technical retrospective on turning dry cash flow records into intuitive 3D volumetric graph topologies that earned top honors.',
-    summary_ar: 'دراسة حالة تقنية لتحويل السجلات المالية الجافة إلى رسوم بيانية مجسمة ثلاثية الأبعاد حازت على جائزة عنان لأفضل مشروع تخرج.',
-    content: 'Traditional financial spreadsheets fail to communicate complex cash flow dynamics at a glance. WAFARCASH replaced flat charts with a 3D volumetric topology, letting users rotate and inspect income and burn rates in physical space.',
-    content_ar: 'استبدل تطبيق وفّر كاش الجداول المسطحة بمجسمات طوبولوجية ثلاثية الأبعاد تتيح للمستخدم استكشاف التدفق المالي في الفضاء التفاعلي.',
-    codeSnippet: '// Procedural volumetric graph generation\nconst height = (val / maxVal) * 2.5;\nconst pillar = new THREE.Mesh(new THREE.BoxGeometry(0.3, height, 0.3), goldMat);',
-    image: ''
-  }
-]
-
 const fetchArticles = async () => {
   try {
     const res = await apiClient.get('/articles')
     const list = extractArray(res, 'articles')
-    if (list && list.length > 0) {
-      apiArticles.value = list
-    }
+    apiArticles.value = Array.isArray(list) ? list : []
+    hasFetchedApi.value = true
   } catch (e) {
-    // Graceful fallback to default curated articles
+    // Keep props.articles if network failed
   } finally {
     isLoading.value = false
   }
@@ -269,9 +234,9 @@ const fetchArticles = async () => {
 
 const displayPosts = computed(() => {
   const isArabic = isRtl.value
-  const source = (apiArticles.value.length > 0) 
-    ? apiArticles.value 
-    : (props.articles.length > 0 ? props.articles : defaultPosts)
+  const source = hasFetchedApi.value
+    ? apiArticles.value
+    : (Array.isArray(props.articles) ? props.articles : [])
 
   return source.map(a => {
     let rawDate = a.published_at || a.publishedAt || a.created_at || a.date

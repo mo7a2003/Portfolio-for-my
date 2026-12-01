@@ -107,7 +107,10 @@
           <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
             
             <!-- Dark-Luxury 3D Browser Mockup Window (Zero Image Cropping) -->
-            <div class="rounded-2xl bg-[#05070e] border border-white/10 overflow-hidden shadow-2xl group relative">
+            <div
+              v-if="modalImageSrc"
+              class="rounded-2xl bg-[#05070e] border border-white/10 overflow-hidden shadow-2xl group relative"
+            >
               <!-- Browser Top Bar -->
               <div class="h-8 px-3.5 bg-[#090c15] border-b border-white/[0.07] flex items-center justify-between">
                 <div class="flex items-center gap-1.5">
@@ -125,10 +128,13 @@
               </div>
 
               <!-- Viewport: Ambient Blur Layer + Uncropped Crisp Asset + Always-On X-Ray Laser -->
-              <div class="h-60 sm:h-68 relative flex items-center justify-center p-5 overflow-hidden bg-[#04060c]">
+              <div
+                class="h-60 sm:h-68 relative flex items-center justify-center overflow-hidden bg-[#04060c]"
+                :class="isModalLivePreview ? 'p-0' : 'p-5'"
+              >
                 <!-- Layer 1: Ambient Blurred Background Derived from Project Image -->
                 <img 
-                  v-if="modalImageSrc"
+                  v-if="modalImageSrc && !isModalLivePreview"
                   :src="modalImageSrc" 
                   :alt="currentProject.title"
                   aria-hidden="true"
@@ -138,7 +144,7 @@
                 <!-- Subtle Radial Dark Vignette for Contrast -->
                 <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(5,7,14,0.75)_100%)] z-[5]"></div>
 
-                <!-- Layer 2: Crisp Full Uncropped Asset (object-contain) -->
+                <!-- Layer 2: Crisp Full Uncropped Asset or Live Website Preview -->
                 <img 
                   v-if="modalImageSrc"
                   :key="modalImageSrc"
@@ -146,7 +152,10 @@
                   :alt="currentProject.title"
                   loading="lazy"
                   @error="handleModalImageError"
-                  class="relative z-10 max-h-full max-w-full object-contain rounded-xl drop-shadow-[0_15px_35px_rgba(0,0,0,0.85)] transition-transform duration-500 group-hover:scale-105" 
+                  class="relative z-10 transition-transform duration-500 group-hover:scale-105"
+                  :class="isModalLivePreview
+                    ? 'w-full h-full object-cover object-top'
+                    : 'max-h-full max-w-full object-contain rounded-xl drop-shadow-[0_15px_35px_rgba(0,0,0,0.85)]'"
                 />
                 <div v-else class="relative z-10 text-center p-6 font-mono text-cyan-400 text-xs flex flex-col items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
@@ -360,7 +369,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { X, ExternalLink, Github, Layers } from 'lucide-vue-next'
-import { resolveAssetUrl, resolveProjectMedia } from '../services/portfolioService'
+import { resolveProjectMedia, getProjectLiveUrl, ensureHttpsUrl } from '../services/portfolioService'
 import { projects as defaultProjects } from '../data/portfolioData'
 import { lang, isRtl, t, getLocalized } from '@/services/siteLanguage'
 
@@ -426,37 +435,45 @@ const closeModal = () => {
   emit('close')
 }
 
-const modalImageSrc = ref('')
+const modalFallbackStage = ref('auto') // 'auto' -> 'uploaded' -> 'none'
 
 watch(
   () => currentProject.value,
-  (proj) => {
-    if (!proj) {
-      modalImageSrc.value = ''
-      return
-    }
-    const media = resolveProjectMedia(proj)
-    modalImageSrc.value = media.primary
+  () => {
+    modalFallbackStage.value = 'auto'
   },
-  { immediate: true }
+  { immediate: true, deep: true }
 )
+
+const modalImageSrc = computed(() => {
+  if (!currentProject.value || modalFallbackStage.value === 'none') return ''
+  const media = resolveProjectMedia(currentProject.value)
+  if (modalFallbackStage.value === 'uploaded') return media.uploadedImage || ''
+  return media.primary || ''
+})
+
+const isModalLivePreview = computed(() => {
+  if (!currentProject.value || !modalImageSrc.value) return false
+  const media = resolveProjectMedia(currentProject.value)
+  return Boolean(media.livePreview && modalImageSrc.value === media.livePreview)
+})
 
 const handleModalImageError = () => {
   if (!currentProject.value) {
-    modalImageSrc.value = ''
+    modalFallbackStage.value = 'none'
     return
   }
   const media = resolveProjectMedia(currentProject.value)
-  if (modalImageSrc.value === media.livePreview && media.uploadedImage) {
-    modalImageSrc.value = media.uploadedImage
+  if (modalFallbackStage.value === 'auto' && media.livePreview && media.uploadedImage) {
+    modalFallbackStage.value = 'uploaded'
   } else {
-    modalImageSrc.value = ''
+    modalFallbackStage.value = 'none'
   }
 }
 
 const formattedDomain = computed(() => {
   if (!currentProject.value) return 'app.alhwaiti.dev'
-  const url = currentProject.value.liveUrl || currentProject.value.live_url
+  const url = getProjectLiveUrl(currentProject.value)
   if (url) {
     return url.replace(/^https?:\/\//, '').replace(/\/+$/, '')
   }
@@ -468,14 +485,15 @@ const formattedDomain = computed(() => {
 
 const livePreviewUrl = computed(() => {
   if (!currentProject.value) return ''
-  return currentProject.value.liveUrl || currentProject.value.live_url || ''
+  return getProjectLiveUrl(currentProject.value)
 })
 
 const repoSourceUrl = computed(() => {
   if (!currentProject.value) return ''
-  return (
+  return ensureHttpsUrl(
     currentProject.value.githubUrl ||
     currentProject.value.github_url ||
+    currentProject.value.github_repository ||
     currentProject.value.repoUrl ||
     currentProject.value.repo_url ||
     ''

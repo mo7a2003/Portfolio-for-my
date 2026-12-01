@@ -26,6 +26,9 @@ apiClient.interceptors.request.use(
 
     // If sending FormData, let browser set Content-Type with multipart boundary
     if (config.data instanceof FormData) {
+      if (typeof config.headers?.delete === 'function') {
+        config.headers.delete('Content-Type')
+      }
       delete config.headers['Content-Type']
     }
 
