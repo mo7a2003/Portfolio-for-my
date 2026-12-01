@@ -89,8 +89,8 @@ class Skill extends Model
             return null;
         }
 
-        if (str_starts_with($value, 'http://') && !str_starts_with($value, 'http://localhost') && !str_starts_with($value, 'http://127.0.0.1')) {
-            $value = 'https://' . substr($value, 7);
+        if (str_starts_with($value, 'http://') && ! str_starts_with($value, 'http://localhost') && ! str_starts_with($value, 'http://127.0.0.1')) {
+            $value = 'https://'.substr($value, 7);
         }
 
         if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://') || str_starts_with($value, 'data:')) {
@@ -99,11 +99,13 @@ class Skill extends Model
 
         // If it's a relative file path (contains a slash or extension)
         if (str_contains($value, '/') || str_contains($value, '.')) {
-            if (str_starts_with($value, 'storage/')) {
-                return asset($value);
+            $trimmed = ltrim($value, '/');
+
+            if (str_starts_with($trimmed, 'storage/')) {
+                return asset($trimmed);
             }
 
-            return asset('storage/'.ltrim($value, '/'));
+            return asset('storage/'.$trimmed);
         }
 
         // Otherwise it's an icon identifier (e.g. 'vue', 'simple-icons:vue')

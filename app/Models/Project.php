@@ -48,9 +48,18 @@ class Project extends Model
         'badge',
         'ribbon',
         'thumbnail_url',
+        'thumbnailUrl',
         'image',
+        'image_url',
+        'imageUrl',
         'live_url',
+        'liveUrl',
         'live_demo_url',
+        'url',
+        'website_url',
+        'websiteUrl',
+        'demo_url',
+        'demoUrl',
         'github_url',
         'github_repository',
         'technologies',
@@ -83,11 +92,18 @@ class Project extends Model
      */
     protected $appends = [
         'image',
+        'image_url',
+        'imageUrl',
+        'thumbnailUrl',
         'tagline',
         'tech_stack',
         'accent_color_hex',
         'ribbon',
         'live_demo_url',
+        'liveUrl',
+        'url',
+        'website_url',
+        'demo_url',
         'github_repository',
         'titleAr',
         'subtitleAr',
@@ -108,61 +124,83 @@ class Project extends Model
             return null;
         }
 
-        if (str_starts_with($value, 'http://') && !str_starts_with($value, 'http://localhost') && !str_starts_with($value, 'http://127.0.0.1')) {
-            $value = 'https://' . substr($value, 7);
+        $value = trim($value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        if (str_starts_with($value, 'http://') && ! str_starts_with($value, 'http://localhost') && ! str_starts_with($value, 'http://127.0.0.1')) {
+            $value = 'https://'.substr($value, 7);
         }
 
         if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://') || str_starts_with($value, 'data:')) {
             return $value;
         }
 
-        if (str_starts_with($value, 'storage/')) {
-            return asset($value);
+        $trimmed = ltrim($value, '/');
+
+        if (str_starts_with($trimmed, 'storage/')) {
+            return asset($trimmed);
         }
 
-        return asset('storage/'.ltrim($value, '/'));
+        return asset('storage/'.$trimmed);
     }
 
     /**
      * Get the image attribute (fallback to thumbnail_url if image is null).
      */
-    public function getImageAttribute(?string $value): ?string
+    public function getImageAttribute(?string $value = null): ?string
     {
-        $raw = $value ?? $this->attributes['thumbnail_url'] ?? null;
+        $raw = $value ?? $this->attributes['image'] ?? $this->attributes['thumbnail_url'] ?? null;
 
         return static::formatPublicUrl($raw);
     }
 
     /**
-     * Set the image attribute.
+     * Set the image attribute and keep thumbnail_url synchronized.
      */
     public function setImageAttribute(?string $value): void
     {
         $this->attributes['image'] = $value;
-        if (empty($this->attributes['thumbnail_url'])) {
-            $this->attributes['thumbnail_url'] = $value;
-        }
+        $this->attributes['thumbnail_url'] = $value;
     }
 
     /**
-     * Get the thumbnail_url attribute (fallback to image if thumbnail_url is null).
+     * Alias: image_url / imageUrl for image.
      */
-    public function getThumbnailUrlAttribute(?string $value): ?string
+    public function getImageUrlAttribute(?string $value = null): ?string
     {
-        $raw = $value ?? $this->attributes['image'] ?? null;
+        $raw = $value ?? $this->attributes['image'] ?? $this->attributes['thumbnail_url'] ?? null;
 
         return static::formatPublicUrl($raw);
     }
 
     /**
-     * Set the thumbnail_url attribute.
+     * Mutator for image_url / imageUrl.
+     */
+    public function setImageUrlAttribute(?string $value): void
+    {
+        $this->setImageAttribute($value);
+    }
+
+    /**
+     * Get the thumbnail_url / thumbnailUrl attribute (fallback to image if thumbnail_url is null).
+     */
+    public function getThumbnailUrlAttribute(?string $value = null): ?string
+    {
+        $raw = $value ?? $this->attributes['thumbnail_url'] ?? $this->attributes['image'] ?? null;
+
+        return static::formatPublicUrl($raw);
+    }
+
+    /**
+     * Set the thumbnail_url / thumbnailUrl attribute and keep image synchronized.
      */
     public function setThumbnailUrlAttribute(?string $value): void
     {
         $this->attributes['thumbnail_url'] = $value;
-        if (empty($this->attributes['image'])) {
-            $this->attributes['image'] = $value;
-        }
+        $this->attributes['image'] = $value;
     }
 
     /**
@@ -250,6 +288,22 @@ class Project extends Model
     }
 
     /**
+     * Accessor for live_url / liveUrl.
+     */
+    public function getLiveUrlAttribute(?string $value = null): ?string
+    {
+        return $value ?? $this->attributes['live_url'] ?? null;
+    }
+
+    /**
+     * Mutator for live_url / liveUrl.
+     */
+    public function setLiveUrlAttribute(?string $value): void
+    {
+        $this->attributes['live_url'] = $value;
+    }
+
+    /**
      * Alias: live_demo_url for live_url.
      */
     public function getLiveDemoUrlAttribute(): ?string
@@ -261,6 +315,54 @@ class Project extends Model
      * Mutator for live_demo_url.
      */
     public function setLiveDemoUrlAttribute(?string $value): void
+    {
+        $this->attributes['live_url'] = $value;
+    }
+
+    /**
+     * Alias: url for live_url.
+     */
+    public function getUrlAttribute(): ?string
+    {
+        return $this->attributes['live_url'] ?? null;
+    }
+
+    /**
+     * Mutator for url.
+     */
+    public function setUrlAttribute(?string $value): void
+    {
+        $this->attributes['live_url'] = $value;
+    }
+
+    /**
+     * Alias: website_url / websiteUrl for live_url.
+     */
+    public function getWebsiteUrlAttribute(): ?string
+    {
+        return $this->attributes['live_url'] ?? null;
+    }
+
+    /**
+     * Mutator for website_url / websiteUrl.
+     */
+    public function setWebsiteUrlAttribute(?string $value): void
+    {
+        $this->attributes['live_url'] = $value;
+    }
+
+    /**
+     * Alias: demo_url / demoUrl for live_url.
+     */
+    public function getDemoUrlAttribute(): ?string
+    {
+        return $this->attributes['live_url'] ?? null;
+    }
+
+    /**
+     * Mutator for demo_url / demoUrl.
+     */
+    public function setDemoUrlAttribute(?string $value): void
     {
         $this->attributes['live_url'] = $value;
     }

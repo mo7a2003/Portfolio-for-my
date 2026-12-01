@@ -956,4 +956,72 @@ class PortfolioApiTest extends TestCase
             ->assertJsonPath('data.profile.full_name_ar', 'محمد الحويطي')
             ->assertJsonPath('data.profile.title_ar', 'مهندس واجهات أمامية ومطور رسومات ثلاثية الأبعاد');
     }
+
+    public function test_project_url_and_image_aliases_preservation_and_removal(): void
+    {
+        Storage::fake('public');
+        $token = $this->adminUser->createToken('test-token')->plainTextToken;
+
+        $imageFile = UploadedFile::fake()->image('wasla-preview.webp', 1200, 630);
+
+        // 1. Create project using website_url alias (without scheme) and uploaded image
+        $createResponse = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->post('/api/admin/projects', [
+                'title' => 'Wasla Preview Test',
+                'description' => 'Verifying URL & image field aliases.',
+                'website_url' => 'wasla-gaza-one.vercel.app',
+                'image' => $imageFile,
+            ]);
+
+        $createResponse->assertStatus(201)
+            ->assertJsonPath('data.live_url', 'https://wasla-gaza-one.vercel.app')
+            ->assertJsonPath('data.live_demo_url', 'https://wasla-gaza-one.vercel.app')
+            ->assertJsonPath('data.liveUrl', 'https://wasla-gaza-one.vercel.app')
+            ->assertJsonPath('data.url', 'https://wasla-gaza-one.vercel.app')
+            ->assertJsonPath('data.website_url', 'https://wasla-gaza-one.vercel.app')
+            ->assertJsonPath('data.demo_url', 'https://wasla-gaza-one.vercel.app');
+
+        $projectId = $createResponse->json('data.id');
+        $savedImage = $createResponse->json('data.image');
+        $this->assertNotNull($savedImage);
+        $this->assertSame($savedImage, $createResponse->json('data.image_url'));
+        $this->assertSame($savedImage, $createResponse->json('data.imageUrl'));
+        $this->assertSame($savedImage, $createResponse->json('data.thumbnail_url'));
+        $this->assertSame($savedImage, $createResponse->json('data.thumbnailUrl'));
+
+        // 2. Direct POST update without re-uploading image or resending URL -> both preserved
+        $updateResponse = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->post('/api/admin/projects/'.$projectId, [
+                'title' => 'Wasla Preview Updated',
+                'description' => 'Updated text without changing image or URL.',
+            ]);
+
+        $updateResponse->assertStatus(200)
+            ->assertJsonPath('data.title', 'Wasla Preview Updated')
+            ->assertJsonPath('data.image', $savedImage)
+            ->assertJsonPath('data.image_url', $savedImage)
+            ->assertJsonPath('data.live_url', 'https://wasla-gaza-one.vercel.app');
+
+        // 3. Explicit removal of image and clearing URL -> all image & URL fields return null
+        $clearResponse = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->post('/api/admin/projects/'.$projectId, [
+                'title' => 'Wasla Preview Cleared',
+                'description' => 'No URL and no uploaded image.',
+                'url' => '',
+                'remove_image' => 'true',
+            ]);
+
+        $clearResponse->assertStatus(200)
+            ->assertJsonPath('data.image', null)
+            ->assertJsonPath('data.image_url', null)
+            ->assertJsonPath('data.thumbnail_url', null)
+            ->assertJsonPath('data.live_url', null)
+            ->assertJsonPath('data.url', null)
+            ->assertJsonPath('data.website_url', null);
+
+        // 4. Verify leading slash /storage/... does not duplicate /storage/storage/
+        $formattedLeadingSlash = Project::formatPublicUrl('/storage/projects/sample.webp');
+        $this->assertStringContainsString('/storage/projects/sample.webp', (string) $formattedLeadingSlash);
+        $this->assertStringNotContainsString('/storage/storage/', (string) $formattedLeadingSlash);
+    }
 }

@@ -75,6 +75,7 @@ Route::prefix('admin')->group(function (): void {
 
         // Projects CRUD
         Route::apiResource('projects', AdminProjectController::class)->names('admin.projects');
+        Route::post('/projects/{project}', [AdminProjectController::class, 'update'])->name('admin.projects.update-post');
 
         // Skills CRUD
         Route::apiResource('skills', AdminSkillController::class)->names('admin.skills');

@@ -45,9 +45,21 @@ class ProjectController extends Controller
     public function store(ProjectRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        unset(
+            $validated['file'],
+            $validated['thumbnail'],
+            $validated['image_url'],
+            $validated['remove_image'],
+            $validated['clear_image']
+        );
 
         // Handle direct image file upload if provided
-        $uploadedFile = $request->file('image') ?? $request->file('thumbnail') ?? $request->file('file');
+        $uploadedFile = $request->file('image')
+            ?? $request->file('image_url')
+            ?? $request->file('thumbnail')
+            ?? $request->file('thumbnail_url')
+            ?? $request->file('file');
+
         if ($uploadedFile) {
             $path = $uploadedFile->store('projects', 'public');
             $publicUrl = asset('storage/'.$path);
@@ -57,6 +69,9 @@ class ProjectController extends Controller
             $validated['thumbnail_url'] = $validated['image'];
         } elseif (! empty($validated['thumbnail_url'])) {
             $validated['image'] = $validated['thumbnail_url'];
+        } else {
+            $validated['image'] = null;
+            $validated['thumbnail_url'] = null;
         }
 
         if (empty($validated['slug'])) {
@@ -75,7 +90,7 @@ class ProjectController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Project created successfully.',
-            'data' => $project,
+            'data' => $project->fresh(),
         ], 201);
     }
 
@@ -96,10 +111,31 @@ class ProjectController extends Controller
     public function update(ProjectRequest $request, Project $project): JsonResponse
     {
         $validated = $request->validated();
+        $shouldRemoveImage = $request->boolean('remove_image') || $request->boolean('clear_image');
+        unset(
+            $validated['file'],
+            $validated['thumbnail'],
+            $validated['image_url'],
+            $validated['remove_image'],
+            $validated['clear_image']
+        );
 
-        // Handle direct image file upload if provided
-        $uploadedFile = $request->file('image') ?? $request->file('thumbnail') ?? $request->file('file');
-        if ($uploadedFile) {
+        // Handle direct image file upload or explicit removal
+        $uploadedFile = $request->file('image')
+            ?? $request->file('image_url')
+            ?? $request->file('thumbnail')
+            ?? $request->file('thumbnail_url')
+            ?? $request->file('file');
+
+        $oldImage = $project->getRawOriginal('image') ?? $project->getRawOriginal('thumbnail_url');
+
+        if ($shouldRemoveImage && ! $uploadedFile) {
+            if ($oldImage) {
+                MediaUploadController::deleteFileSafely($oldImage);
+            }
+            $validated['image'] = null;
+            $validated['thumbnail_url'] = null;
+        } elseif ($uploadedFile) {
             $path = $uploadedFile->store('projects', 'public');
             $publicUrl = asset('storage/'.$path);
             $validated['thumbnail_url'] = $publicUrl;
@@ -108,6 +144,8 @@ class ProjectController extends Controller
             $validated['thumbnail_url'] = $validated['image'];
         } elseif (! empty($validated['thumbnail_url'])) {
             $validated['image'] = $validated['thumbnail_url'];
+        } else {
+            unset($validated['image'], $validated['thumbnail_url']);
         }
 
         if (empty($validated['slug'])) {
@@ -116,7 +154,6 @@ class ProjectController extends Controller
 
         // Clean up previous image if replaced with a new one
         $newImage = $validated['image'] ?? $validated['thumbnail_url'] ?? null;
-        $oldImage = $project->image ?? $project->thumbnail_url;
 
         if ($newImage && $oldImage && $newImage !== $oldImage) {
             MediaUploadController::deleteFileSafely($oldImage);

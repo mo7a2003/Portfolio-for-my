@@ -24,12 +24,25 @@ class ProjectRequest extends FormRequest
     {
         $mergeData = [];
 
-        // 1. Harmonize image / thumbnail / thumbnail_url (only if not an uploaded file)
-        if (! $this->hasFile('image') && ! $this->hasFile('thumbnail') && ! $this->hasFile('file')) {
-            $image = $this->input('image') ?? $this->input('thumbnail') ?? $this->input('thumbnail_url');
-            if ($image !== null && $image !== '') {
-                $mergeData['image'] = $image;
-                $mergeData['thumbnail_url'] = $image;
+        // 1. Harmonize image / image_url / thumbnail / thumbnail_url (only if not an uploaded file)
+        $hasUploadedImage = $this->hasFile('image')
+            || $this->hasFile('image_url')
+            || $this->hasFile('thumbnail')
+            || $this->hasFile('thumbnail_url')
+            || $this->hasFile('file');
+
+        if (! $hasUploadedImage) {
+            $image = $this->input('image')
+                ?? $this->input('image_url')
+                ?? $this->input('imageUrl')
+                ?? $this->input('thumbnail')
+                ?? $this->input('thumbnail_url')
+                ?? $this->input('thumbnailUrl');
+
+            if (is_string($image) && trim($image) !== '') {
+                $cleanImage = trim($image);
+                $mergeData['image'] = $cleanImage;
+                $mergeData['thumbnail_url'] = $cleanImage;
             }
         }
 
@@ -54,17 +67,59 @@ class ProjectRequest extends FormRequest
             $mergeData['ribbon'] = $badge;
         }
 
-        // 5. Harmonize live_url / live_demo_url
-        $liveUrl = $this->input('live_url') ?? $this->input('live_demo_url');
-        $cleanLiveUrl = (! empty($liveUrl) && is_string($liveUrl)) ? trim($liveUrl) : null;
-        $mergeData['live_url'] = $cleanLiveUrl;
-        $mergeData['live_demo_url'] = $cleanLiveUrl;
+        // 5. Harmonize live_url / live_demo_url / url / website_url / demo_url
+        $liveUrlKeys = ['live_url', 'live_demo_url', 'liveUrl', 'liveDemoUrl', 'url', 'website_url', 'websiteUrl', 'demo_url', 'demoUrl', 'project_url', 'link'];
+        $hasLiveUrlInput = false;
+        $rawLiveUrl = null;
+        foreach ($liveUrlKeys as $key) {
+            if ($this->has($key)) {
+                $hasLiveUrlInput = true;
+                $val = $this->input($key);
+                if (is_string($val) && trim($val) !== '') {
+                    $rawLiveUrl = trim($val);
+                    break;
+                }
+            }
+        }
+
+        if ($hasLiveUrlInput) {
+            $cleanLiveUrl = null;
+            if ($rawLiveUrl !== null) {
+                if (! str_starts_with($rawLiveUrl, 'http://') && ! str_starts_with($rawLiveUrl, 'https://') && ! str_starts_with($rawLiveUrl, '/') && str_contains($rawLiveUrl, '.')) {
+                    $rawLiveUrl = 'https://'.$rawLiveUrl;
+                }
+                $cleanLiveUrl = $rawLiveUrl;
+            }
+            $mergeData['live_url'] = $cleanLiveUrl;
+            $mergeData['live_demo_url'] = $cleanLiveUrl;
+        }
 
         // 6. Harmonize github_url / github_repository
-        $githubUrl = $this->input('github_url') ?? $this->input('github_repository');
-        $cleanGithubUrl = (! empty($githubUrl) && is_string($githubUrl)) ? trim($githubUrl) : null;
-        $mergeData['github_url'] = $cleanGithubUrl;
-        $mergeData['github_repository'] = $cleanGithubUrl;
+        $githubUrlKeys = ['github_url', 'github_repository', 'githubUrl', 'githubRepository', 'repo_url'];
+        $hasGithubUrlInput = false;
+        $rawGithubUrl = null;
+        foreach ($githubUrlKeys as $key) {
+            if ($this->has($key)) {
+                $hasGithubUrlInput = true;
+                $val = $this->input($key);
+                if (is_string($val) && trim($val) !== '') {
+                    $rawGithubUrl = trim($val);
+                    break;
+                }
+            }
+        }
+
+        if ($hasGithubUrlInput) {
+            $cleanGithubUrl = null;
+            if ($rawGithubUrl !== null) {
+                if (! str_starts_with($rawGithubUrl, 'http://') && ! str_starts_with($rawGithubUrl, 'https://') && ! str_starts_with($rawGithubUrl, '/') && str_contains($rawGithubUrl, '.')) {
+                    $rawGithubUrl = 'https://'.$rawGithubUrl;
+                }
+                $cleanGithubUrl = $rawGithubUrl;
+            }
+            $mergeData['github_url'] = $cleanGithubUrl;
+            $mergeData['github_repository'] = $cleanGithubUrl;
+        }
 
         // 7. Harmonize technologies / tech_stack (all formats: comma string, json, array)
         $rawTech = null;
@@ -104,9 +159,17 @@ class ProjectRequest extends FormRequest
         $status = $this->input('status');
         $mergeData['status'] = (! empty($status) && is_string($status)) ? trim($status) : 'completed';
 
-        // 9. Harmonize is_featured boolean from FormData '1'/'0' or 'true'/'false'
+        // 9. Harmonize boolean flags from FormData '1'/'0' or 'true'/'false'
         if ($this->has('is_featured')) {
             $mergeData['is_featured'] = filter_var($this->input('is_featured'), FILTER_VALIDATE_BOOLEAN);
+        }
+
+        if ($this->has('remove_image')) {
+            $mergeData['remove_image'] = filter_var($this->input('remove_image'), FILTER_VALIDATE_BOOLEAN);
+        }
+
+        if ($this->has('clear_image')) {
+            $mergeData['clear_image'] = filter_var($this->input('clear_image'), FILTER_VALIDATE_BOOLEAN);
         }
 
         // 10. Year
@@ -191,9 +254,21 @@ class ProjectRequest extends FormRequest
             'accent_color_hex' => ['nullable', 'string', 'max:50'],
             'badge' => ['nullable', 'string', 'max:100'],
             'ribbon' => ['nullable', 'string', 'max:100'],
-            'thumbnail_url' => ['nullable'],
-            'image' => ['nullable'],
-            'thumbnail' => ['nullable'],
+            'thumbnail_url' => $this->hasFile('thumbnail_url')
+                ? ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg,gif', 'max:30720']
+                : ['nullable', 'string', 'max:1000'],
+            'image' => $this->hasFile('image')
+                ? ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg,gif', 'max:30720']
+                : ['nullable', 'string', 'max:1000'],
+            'image_url' => $this->hasFile('image_url')
+                ? ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg,gif', 'max:30720']
+                : ['nullable', 'string', 'max:1000'],
+            'thumbnail' => $this->hasFile('thumbnail')
+                ? ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg,gif', 'max:30720']
+                : ['nullable', 'string', 'max:1000'],
+            'file' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg,gif', 'max:30720'],
+            'remove_image' => ['nullable', 'boolean'],
+            'clear_image' => ['nullable', 'boolean'],
             'live_url' => ['nullable', 'string', 'max:500'],
             'live_demo_url' => ['nullable', 'string', 'max:500'],
             'github_url' => ['nullable', 'string', 'max:500'],
