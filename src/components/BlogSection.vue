@@ -59,6 +59,8 @@
               :src="post.image" 
               :alt="post.title" 
               loading="lazy"
+              decoding="async"
+              referrerpolicy="no-referrer"
               class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
               @error="failedArticleImages[post.id] = true"
             />
@@ -165,6 +167,9 @@
           <img
             :src="activePost.image"
             :alt="activePost.title"
+            loading="eager"
+            decoding="async"
+            referrerpolicy="no-referrer"
             class="w-full h-full object-cover"
             @error="failedArticleImages[activePost.id] = true"
           />

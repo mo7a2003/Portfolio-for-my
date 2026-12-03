@@ -22,6 +22,9 @@
             :key="resolvedAvatarUrl || DEFAULT_PROFILE_AVATAR"
             :src="resolvedAvatarUrl || DEFAULT_PROFILE_AVATAR" 
             :alt="isRtl && (profileState.nameAr || profileState.name_ar) ? (profileState.nameAr || profileState.name_ar) : (profileState.name || 'Mohammed Alhwaiti')" 
+            loading="eager"
+            decoding="async"
+            referrerpolicy="no-referrer"
             class="w-full h-full object-cover rounded-[10px] bg-slate-950"
             @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_AVATAR)"
           />

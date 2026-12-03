@@ -163,7 +163,7 @@ export function setProfileState(newProfile = {}, options = { broadcast: true }) 
     ...newProfile
   }
 
-  // If the incoming update explicitly provided a new portrait or avatar, prioritize it
+  // If the incoming update explicitly provided a new portrait or avatar, prioritize it over stale cached values
   const explicitPortrait =
     newProfile.portrait_url ||
     newProfile.portrait_image ||
@@ -174,13 +174,17 @@ export function setProfileState(newProfile = {}, options = { broadcast: true }) 
     newProfile.avatar ||
     null
 
-  const resolvedPortrait = explicitPortrait
-    ? resolveProfileAssetUrl(explicitPortrait)
-    : resolveProfilePortrait(merged)
+  const isCustomPhoto = (u) => Boolean(u && typeof u === 'string' && !DEFAULT_PORTRAITS.includes(u.trim()))
+  const incomingRealPortrait = isCustomPhoto(explicitPortrait) ? resolveProfileAssetUrl(explicitPortrait) : ''
+  const incomingRealAvatar = isCustomPhoto(explicitAvatar) ? resolveProfileAssetUrl(explicitAvatar) : ''
 
-  const resolvedAvatar = explicitAvatar
-    ? resolveProfileAssetUrl(explicitAvatar)
-    : resolveProfileAvatar({ ...merged, portrait: resolvedPortrait })
+  const resolvedPortrait = incomingRealPortrait
+    || incomingRealAvatar
+    || (explicitPortrait ? resolveProfileAssetUrl(explicitPortrait) : resolveProfilePortrait(merged))
+
+  const resolvedAvatar = incomingRealAvatar
+    || incomingRealPortrait
+    || (explicitAvatar ? resolveProfileAssetUrl(explicitAvatar) : resolveProfileAvatar({ ...merged, portrait: resolvedPortrait }))
 
   merged.portrait = resolvedPortrait || '/mohammed-portrait.png'
   merged.portrait_image = merged.portrait

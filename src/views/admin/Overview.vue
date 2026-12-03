@@ -270,7 +270,9 @@
                   :key="getOverviewProjectImage(project)"
                   :src="getOverviewProjectImage(project)"
                   :alt="project.title"
-                  loading="lazy"
+                  loading="eager"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
                   class="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-500"
                   @error="handleOverviewImageError(project)"
                 />
@@ -399,17 +401,17 @@ const overviewFallbackStage = reactive({})
 
 const getOverviewProjectKey = (project) => {
   const media = resolveProjectMedia(project)
-  return `${project?.id || project?.title || 'proj'}::${media.livePreview}::${media.uploadedImage}`
+  return `${project?.id || project?.title || 'proj'}::${media.primary}::${media.secondary}`
 }
 
 const getOverviewProjectImage = (project) => {
   if (!project) return ''
   const media = resolveProjectMedia(project)
   const key = getOverviewProjectKey(project)
-  const stage = overviewFallbackStage[key] || 'auto'
+  const stage = overviewFallbackStage[key] || 'primary'
 
   if (stage === 'none') return ''
-  if (stage === 'uploaded') return media.uploadedImage || ''
+  if (stage === 'secondary') return media.secondary || ''
   return media.primary || ''
 }
 
@@ -417,10 +419,10 @@ const handleOverviewImageError = (project) => {
   if (!project) return
   const media = resolveProjectMedia(project)
   const key = getOverviewProjectKey(project)
-  const stage = overviewFallbackStage[key] || 'auto'
+  const stage = overviewFallbackStage[key] || 'primary'
 
-  if (stage === 'auto' && media.livePreview && media.uploadedImage) {
-    overviewFallbackStage[key] = 'uploaded'
+  if (stage === 'primary' && media.secondary) {
+    overviewFallbackStage[key] = 'secondary'
   } else {
     overviewFallbackStage[key] = 'none'
   }

@@ -119,6 +119,8 @@
                 :src="getCertImage(cert)" 
                 :alt="getLocalized(cert, 'title', cert.title)" 
                 loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
                 class="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-500" 
                 @error="markCertImageFailed(cert)"
               />
@@ -242,6 +244,9 @@
               <img 
                 :src="getCertImage(selectedCertificate)" 
                 :alt="getLocalized(selectedCertificate, 'title', selectedCertificate.title)" 
+                loading="eager"
+                decoding="async"
+                referrerpolicy="no-referrer"
                 class="w-full h-full max-h-56 object-contain group-hover/modalimg:scale-102 transition-transform duration-300" 
                 @error="markCertImageFailed(selectedCertificate)"
               />
@@ -344,6 +349,9 @@
             <img 
               :src="selectedImage" 
               alt="Enlarged Certificate Scan" 
+              loading="eager"
+              decoding="async"
+              referrerpolicy="no-referrer"
               class="w-full h-auto max-h-[74vh] object-contain rounded-xl mx-auto shadow-2xl" 
               @error="selectedImage = null"
             />

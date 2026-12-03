@@ -153,36 +153,38 @@ export function getLiveWebsitePreviewUrl(url) {
 
 /**
  * Intelligent project media resolver:
- * 1. Priority 1: Live website preview screenshot (via HTTPS mShots) if a valid live URL exists
- * 2. Priority 2: Uploaded database image (image_url / image / thumbnail_url / thumbnail / preview_image)
+ * 1. Priority 1: Real uploaded database image (image_url / image / thumbnail_url / thumbnail / preview_image)
+ * 2. Priority 2: Live website preview screenshot (via HTTPS mShots) if a valid live URL exists
  * 3. Priority 3: '' (no static placeholder image)
  */
 export function resolveProjectMedia(project) {
   if (!project || typeof project !== 'object') {
-    return { liveUrl: '', livePreview: '', uploadedImage: '', primary: '', sourceType: 'none' }
+    return { liveUrl: '', livePreview: '', uploadedImage: '', primary: '', secondary: '', sourceType: 'none' }
   }
 
   const liveUrl = getProjectLiveUrl(project)
   const livePreview = getLiveWebsitePreviewUrl(liveUrl)
   const uploadedImage = getProjectUploadedImage(project)
 
-  if (livePreview) {
+  if (uploadedImage) {
     return {
       liveUrl,
       livePreview,
       uploadedImage,
-      primary: livePreview,
-      sourceType: 'live'
+      primary: uploadedImage,
+      secondary: livePreview || '',
+      sourceType: 'uploaded'
     }
   }
 
-  if (uploadedImage) {
+  if (livePreview) {
     return {
       liveUrl,
-      livePreview: '',
-      uploadedImage,
-      primary: uploadedImage,
-      sourceType: 'uploaded'
+      livePreview,
+      uploadedImage: '',
+      primary: livePreview,
+      secondary: '',
+      sourceType: 'live'
     }
   }
 
@@ -191,6 +193,7 @@ export function resolveProjectMedia(project) {
     livePreview: '',
     uploadedImage: '',
     primary: '',
+    secondary: '',
     sourceType: 'none'
   }
 }
@@ -614,19 +617,33 @@ export const portfolioService = {
         }
       }
       const defaultAssets = ['/mohammed-portrait.png', '/developer-portrait.jpg', '/mohammed-avatar.jpg']
-      const apiPortrait = apiProfile?.portrait_url || apiProfile?.portrait_image || apiProfile?.portrait
-      const cachedPortrait = cachedProfile?.portrait_url || cachedProfile?.portrait_image || cachedProfile?.portrait
-      if ((!apiPortrait || defaultAssets.includes(apiPortrait)) && cachedPortrait && !defaultAssets.includes(cachedPortrait)) {
-        mergedProfile.portrait = cachedPortrait
-        mergedProfile.portrait_image = cachedPortrait
-        mergedProfile.portrait_url = cachedPortrait
-      }
+      const isRealUploadedPhoto = (u) => Boolean(u && typeof u === 'string' && u.trim() && !defaultAssets.includes(u.trim()))
+      const apiPortrait = apiProfile?.portrait_url || apiProfile?.portrait_image || apiProfile?.portrait || ''
+      const apiAvatar = apiProfile?.avatar_url || apiProfile?.avatar || ''
+      const freshApiPhoto = isRealUploadedPhoto(apiPortrait)
+        ? apiPortrait
+        : (isRealUploadedPhoto(apiAvatar) ? apiAvatar : '')
 
-      const apiAvatar = apiProfile?.avatar_url || apiProfile?.avatar
-      const cachedAvatar = cachedProfile?.avatar_url || cachedProfile?.avatar
-      if ((!apiAvatar || defaultAssets.includes(apiAvatar)) && cachedAvatar && !defaultAssets.includes(cachedAvatar)) {
-        mergedProfile.avatar = cachedAvatar
-        mergedProfile.avatar_url = cachedAvatar
+      if (freshApiPhoto) {
+        // Always prioritize the live API uploaded photo over any stale localStorage cache
+        mergedProfile.portrait = isRealUploadedPhoto(apiPortrait) ? apiPortrait : freshApiPhoto
+        mergedProfile.portrait_image = mergedProfile.portrait
+        mergedProfile.portrait_url = mergedProfile.portrait
+        mergedProfile.avatar = isRealUploadedPhoto(apiAvatar) ? apiAvatar : freshApiPhoto
+        mergedProfile.avatar_url = mergedProfile.avatar
+      } else {
+        const cachedPortrait = cachedProfile?.portrait_url || cachedProfile?.portrait_image || cachedProfile?.portrait
+        if (isRealUploadedPhoto(cachedPortrait)) {
+          mergedProfile.portrait = cachedPortrait
+          mergedProfile.portrait_image = cachedPortrait
+          mergedProfile.portrait_url = cachedPortrait
+        }
+
+        const cachedAvatar = cachedProfile?.avatar_url || cachedProfile?.avatar
+        if (isRealUploadedPhoto(cachedAvatar)) {
+          mergedProfile.avatar = cachedAvatar
+          mergedProfile.avatar_url = cachedAvatar
+        }
       }
 
       // Merge active CV info if present

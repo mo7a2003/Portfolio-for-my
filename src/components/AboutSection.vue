@@ -45,6 +45,9 @@
                     :key="resolveProfileAvatar(currentProfile) || DEFAULT_PROFILE_AVATAR"
                     :src="resolveProfileAvatar(currentProfile) || DEFAULT_PROFILE_AVATAR" 
                     :alt="currentProfile.name" 
+                    loading="eager"
+                    decoding="async"
+                    referrerpolicy="no-referrer"
                     class="w-full h-full object-cover rounded-[14px] bg-[#05060b]"
                     @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_AVATAR)"
                   />

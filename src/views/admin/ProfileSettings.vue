@@ -79,6 +79,9 @@
               <img 
                 :src="portraitPreview || resolveAssetUrl(profile.portrait) || DEFAULT_PROFILE_PORTRAIT" 
                 alt="Portrait" 
+                loading="eager"
+                decoding="async"
+                referrerpolicy="no-referrer"
                 class="w-full h-full object-cover rounded-[14px] bg-slate-900"
                 @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_PORTRAIT)"
               />
@@ -465,8 +468,11 @@ const handlePortraitUpload = async (event) => {
     if (uploaded?.url || uploaded?.path) {
       const resolvedUrl = resolveAssetUrl(uploaded.url || uploaded.path)
       profile.value.portrait = resolvedUrl
+      if (!profile.value.avatar || profile.value.avatar.startsWith('/') || profile.value.avatar.includes('.onrender.com/storage/')) {
+        profile.value.avatar = resolvedUrl
+      }
       selectedPortraitFile.value = null
-      setProfileState({ ...profile.value, portrait: resolvedUrl, portrait_image: resolvedUrl, portrait_url: resolvedUrl })
+      setProfileState({ ...profile.value, portrait: resolvedUrl, portrait_image: resolvedUrl, portrait_url: resolvedUrl, avatar: profile.value.avatar, avatar_url: profile.value.avatar })
       toastMessage.value = `Portrait image "${file.name}" uploaded and synced.`
       isErrorToast.value = false
     }
@@ -659,8 +665,8 @@ const loadProfile = async () => {
         location: data.location || profile.value.location,
         email: data.email || data.contact_email || profile.value.email,
         whatsapp: data.whatsapp || data.whatsapp_url || profile.value.whatsapp,
-        portrait: data.portrait || data.portrait_url || profile.value.portrait,
-        avatar: data.avatar || data.avatar_url || profile.value.avatar
+        portrait: data.portrait || data.portrait_url || data.avatar_url || data.avatar || profile.value.portrait,
+        avatar: data.avatar || data.avatar_url || data.portrait || data.portrait_url || profile.value.avatar
       }
     }
   } catch (err) {

@@ -109,6 +109,8 @@
                     v-if="isImageUrl(skill.icon || skill.image) && !failedImages[skill.name]" 
                     :src="skill.icon || skill.image" 
                     :alt="skill.name" 
+                    decoding="async"
+                    referrerpolicy="no-referrer"
                     class="h-5 w-5 object-contain filter drop-shadow"
                     @error="failedImages[skill.name] = true"
                   />

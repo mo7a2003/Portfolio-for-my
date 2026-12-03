@@ -202,7 +202,9 @@
                     :key="getProjectImageSrc(project)"
                     :src="getProjectImageSrc(project)" 
                     :alt="project.title"
+                    loading="eager"
                     decoding="async"
+                    referrerpolicy="no-referrer"
                     @error="handleProjectImageError(project)"
                     class="w-full h-full transition-transform duration-700 group-hover/mockup:scale-105 filter contrast-105 drop-shadow-[0_12px_28px_rgba(0,0,0,0.8)]"
                     :class="isLivePreviewSrc(project) ? 'object-cover object-top' : 'object-contain rounded-xl'"
@@ -326,22 +328,22 @@ import { projects as defaultProjects } from '../data/portfolioData'
 import { lang, isRtl, t, getLocalized } from '@/services/siteLanguage'
 import { resolveProjectMedia, getProjectLiveUrl } from '@/services/portfolioService'
 
-// Per-project fallback stage ('auto' -> 'uploaded' -> 'none') keyed by project identity + media signature
+// Per-project fallback stage ('primary' -> 'secondary' -> 'none') keyed by project identity + media signature
 const projectFallbackStage = reactive({})
 
 const getProjectMediaKey = (project) => {
   const media = resolveProjectMedia(project)
-  return `${project?.id || project?.slug || project?.title || 'proj'}::${media.livePreview}::${media.uploadedImage}`
+  return `${project?.id || project?.slug || project?.title || 'proj'}::${media.primary}::${media.secondary}`
 }
 
 const getProjectImageSrc = (project) => {
   if (!project) return ''
   const media = resolveProjectMedia(project)
   const key = getProjectMediaKey(project)
-  const stage = projectFallbackStage[key] || 'auto'
+  const stage = projectFallbackStage[key] || 'primary'
 
   if (stage === 'none') return ''
-  if (stage === 'uploaded') return media.uploadedImage || ''
+  if (stage === 'secondary') return media.secondary || ''
   return media.primary || ''
 }
 
@@ -356,10 +358,10 @@ const handleProjectImageError = (project) => {
   if (!project) return
   const media = resolveProjectMedia(project)
   const key = getProjectMediaKey(project)
-  const stage = projectFallbackStage[key] || 'auto'
+  const stage = projectFallbackStage[key] || 'primary'
 
-  if (stage === 'auto' && media.livePreview && media.uploadedImage) {
-    projectFallbackStage[key] = 'uploaded'
+  if (stage === 'primary' && media.secondary) {
+    projectFallbackStage[key] = 'secondary'
   } else {
     projectFallbackStage[key] = 'none'
   }

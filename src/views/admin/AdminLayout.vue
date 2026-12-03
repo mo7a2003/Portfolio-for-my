@@ -78,6 +78,9 @@
                   :key="resolveProfilePortrait(profileState) || DEFAULT_PROFILE_PORTRAIT"
                   :src="resolveProfilePortrait(profileState) || DEFAULT_PROFILE_PORTRAIT" 
                   alt="Mohammed Alhwaiti" 
+                  loading="eager"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
                   class="w-full h-full object-cover rounded-[14px] bg-[#060913]"
                   @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_PORTRAIT)"
                 />

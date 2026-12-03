@@ -85,6 +85,9 @@
             :key="currentPortrait || DEFAULT_PROFILE_PORTRAIT"
             :src="currentPortrait || DEFAULT_PROFILE_PORTRAIT" 
             :alt="currentName" 
+            loading="eager"
+            decoding="async"
+            referrerpolicy="no-referrer"
             class="portrait-mask-fade w-full h-full object-contain object-bottom filter drop-shadow-[0_20px_35px_rgba(0,0,0,0.95)] transition-transform duration-500 ease-out group-hover:scale-105"
             :style="portraitParallaxStyle"
             @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_PORTRAIT)"
@@ -198,7 +201,9 @@
               :key="featuredOrbImageSrc"
               :src="featuredOrbImageSrc" 
               :alt="signatureProjects.wasla.title"
-              loading="lazy"
+              loading="eager"
+              decoding="async"
+              referrerpolicy="no-referrer"
               class="w-full h-full object-cover object-top"
               @error="handleFeaturedOrbImageError"
             />
@@ -255,11 +260,11 @@ const signatureProjects = computed(() => {
 })
 
 // Unified preview image with automatic fallback for the featured Quick-Orb
-const orbFallbackStage = ref('auto') // 'auto' -> 'uploaded' -> 'none'
+const orbFallbackStage = ref('primary') // 'primary' -> 'secondary' -> 'none'
 watch(
   () => signatureProjects.value.wasla,
   () => {
-    orbFallbackStage.value = 'auto'
+    orbFallbackStage.value = 'primary'
   },
   { deep: true }
 )
@@ -268,15 +273,15 @@ const featuredOrbImageSrc = computed(() => {
   const proj = signatureProjects.value.wasla
   if (!proj || orbFallbackStage.value === 'none') return ''
   const media = resolveProjectMedia(proj)
-  if (orbFallbackStage.value === 'uploaded') return media.uploadedImage || ''
+  if (orbFallbackStage.value === 'secondary') return media.secondary || ''
   return media.primary || ''
 })
 
 const handleFeaturedOrbImageError = () => {
   const proj = signatureProjects.value.wasla
   const media = resolveProjectMedia(proj)
-  if (orbFallbackStage.value === 'auto' && media.livePreview && media.uploadedImage) {
-    orbFallbackStage.value = 'uploaded'
+  if (orbFallbackStage.value === 'primary' && media.secondary) {
+    orbFallbackStage.value = 'secondary'
   } else {
     orbFallbackStage.value = 'none'
   }

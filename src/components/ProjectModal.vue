@@ -138,6 +138,9 @@
                   :src="modalImageSrc" 
                   :alt="currentProject.title"
                   aria-hidden="true"
+                  loading="eager"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
                   class="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl opacity-30 scale-125"
                 />
 
@@ -150,7 +153,9 @@
                   :key="modalImageSrc"
                   :src="modalImageSrc" 
                   :alt="currentProject.title"
-                  loading="lazy"
+                  loading="eager"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
                   @error="handleModalImageError"
                   class="relative z-10 transition-transform duration-500 group-hover:scale-105"
                   :class="isModalLivePreview
@@ -435,12 +440,12 @@ const closeModal = () => {
   emit('close')
 }
 
-const modalFallbackStage = ref('auto') // 'auto' -> 'uploaded' -> 'none'
+const modalFallbackStage = ref('primary') // 'primary' -> 'secondary' -> 'none'
 
 watch(
   () => currentProject.value,
   () => {
-    modalFallbackStage.value = 'auto'
+    modalFallbackStage.value = 'primary'
   },
   { immediate: true, deep: true }
 )
@@ -448,7 +453,7 @@ watch(
 const modalImageSrc = computed(() => {
   if (!currentProject.value || modalFallbackStage.value === 'none') return ''
   const media = resolveProjectMedia(currentProject.value)
-  if (modalFallbackStage.value === 'uploaded') return media.uploadedImage || ''
+  if (modalFallbackStage.value === 'secondary') return media.secondary || ''
   return media.primary || ''
 })
 
@@ -464,8 +469,8 @@ const handleModalImageError = () => {
     return
   }
   const media = resolveProjectMedia(currentProject.value)
-  if (modalFallbackStage.value === 'auto' && media.livePreview && media.uploadedImage) {
-    modalFallbackStage.value = 'uploaded'
+  if (modalFallbackStage.value !== 'secondary' && media.secondary) {
+    modalFallbackStage.value = 'secondary'
   } else {
     modalFallbackStage.value = 'none'
   }
