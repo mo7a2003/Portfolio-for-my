@@ -35,6 +35,41 @@ export function resolveProfileAssetUrl(url) {
 
 const DEFAULT_PORTRAITS = ['/mohammed-portrait.png', '/developer-portrait.jpg', '/mohammed-avatar.jpg']
 
+export const DEFAULT_PROFILE_PORTRAIT = '/mohammed-portrait.png'
+export const DEFAULT_PROFILE_AVATAR = '/developer-portrait.jpg'
+
+/**
+ * Safe @error handler for profile portrait & avatar images.
+ * Switches immediately to bundled local fallback assets in /public without infinite error loops.
+ */
+export function handleProfileImageError(event, primaryFallback = DEFAULT_PROFILE_PORTRAIT) {
+  const img = event?.target
+  if (!img) return
+
+  const secondaryFallback =
+    primaryFallback === DEFAULT_PROFILE_PORTRAIT
+      ? DEFAULT_PROFILE_AVATAR
+      : DEFAULT_PROFILE_PORTRAIT
+
+  const step = Number(img.dataset.fallbackStep || '0')
+  if (step === 0) {
+    img.dataset.fallbackStep = '1'
+    img.src = primaryFallback
+    return
+  }
+  if (step === 1) {
+    img.dataset.fallbackStep = '2'
+    img.src = secondaryFallback
+    return
+  }
+  if (step === 2) {
+    img.dataset.fallbackStep = '3'
+    img.src = '/mohammed-avatar.jpg'
+    return
+  }
+  img.style.display = 'none'
+}
+
 /**
  * Resolve the primary Hero 3D portrait URL from a profile object
  */

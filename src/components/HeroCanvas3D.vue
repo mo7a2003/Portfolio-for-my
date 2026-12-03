@@ -82,12 +82,12 @@
 
           <!-- High-Res Portrait -->
           <img 
-            v-if="currentPortrait"
-            :src="currentPortrait" 
+            :key="currentPortrait || DEFAULT_PROFILE_PORTRAIT"
+            :src="currentPortrait || DEFAULT_PROFILE_PORTRAIT" 
             :alt="currentName" 
             class="portrait-mask-fade w-full h-full object-contain object-bottom filter drop-shadow-[0_20px_35px_rgba(0,0,0,0.95)] transition-transform duration-500 ease-out group-hover:scale-105"
             :style="portraitParallaxStyle"
-            @error="(e) => e.target.style.display = 'none'"
+            @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_PORTRAIT)"
           />
 
           <!-- Soft Bottom Eclipse Horizon Fade -->
@@ -220,7 +220,12 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { personalInfo } from '@/data/portfolioData'
-import { profileState, resolveProfilePortrait } from '@/services/profileState'
+import {
+  profileState,
+  resolveProfilePortrait,
+  handleProfileImageError,
+  DEFAULT_PROFILE_PORTRAIT
+} from '@/services/profileState'
 import { resolveProjectMedia } from '@/services/portfolioService'
 import { lang } from '@/services/siteLanguage'
 import gsap from 'gsap'

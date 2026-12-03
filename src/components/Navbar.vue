@@ -19,10 +19,11 @@
       >
         <div class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl p-[1.5px] bg-gradient-to-tr from-[#ff5500] via-amber-400 to-[#00f2fe] shadow-md shadow-cyan-500/10 group-hover:scale-105 transition-transform duration-300 shrink-0">
           <img 
-            :src="resolvedAvatarUrl" 
+            :key="resolvedAvatarUrl || DEFAULT_PROFILE_AVATAR"
+            :src="resolvedAvatarUrl || DEFAULT_PROFILE_AVATAR" 
             :alt="isRtl && (profileState.nameAr || profileState.name_ar) ? (profileState.nameAr || profileState.name_ar) : (profileState.name || 'Mohammed Alhwaiti')" 
             class="w-full h-full object-cover rounded-[10px] bg-slate-950"
-            @error="(e) => e.target.style.display = 'none'"
+            @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_AVATAR)"
           />
           <div class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-slate-950 shadow-[0_0_8px_#34d399]"></div>
         </div>
@@ -193,7 +194,12 @@
 
 <script setup>
 import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { profileState, resolveProfileAvatar } from '@/services/profileState'
+import {
+  profileState,
+  resolveProfileAvatar,
+  handleProfileImageError,
+  DEFAULT_PROFILE_AVATAR
+} from '@/services/profileState'
 import { lang, isRtl, toggleLang, t } from '@/services/siteLanguage'
 import { isCyanTheme, toggleTheme as switchGlobalTheme } from '@/services/themeState'
 

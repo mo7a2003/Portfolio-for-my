@@ -233,20 +233,21 @@
               {{ getLocalized(selectedCertificate, 'description', selectedCertificate.description) }}
             </p>
 
-            <!-- Uploaded Certificate Scan / Image (If available) -->
+            <!-- Uploaded Certificate Scan / Image (Hidden cleanly if missing or failed to load) -->
             <div 
-              v-if="selectedCertificate.image_url || selectedCertificate.image" 
+              v-if="getCertImage(selectedCertificate)" 
               class="my-4 overflow-hidden rounded-2xl border border-amber-500/30 bg-slate-950/80 max-h-56 relative group/modalimg cursor-pointer"
-              @click="openImageModal(resolveAssetUrl(selectedCertificate.image_url || selectedCertificate.image))"
+              @click="openImageModal(getCertImage(selectedCertificate))"
             >
               <img 
-                :src="resolveAssetUrl(selectedCertificate.image_url || selectedCertificate.image)" 
+                :src="getCertImage(selectedCertificate)" 
                 :alt="getLocalized(selectedCertificate, 'title', selectedCertificate.title)" 
                 class="w-full h-full max-h-56 object-contain group-hover/modalimg:scale-102 transition-transform duration-300" 
+                @error="markCertImageFailed(selectedCertificate)"
               />
               <button
                 type="button"
-                @click.stop="openImageModal(resolveAssetUrl(selectedCertificate.image_url || selectedCertificate.image))"
+                @click.stop="openImageModal(getCertImage(selectedCertificate))"
                 class="absolute bottom-2.5 right-2.5 px-3 py-1 text-[11px] font-mono font-semibold bg-slate-950/85 hover:bg-cyan-950 border border-cyan-500/40 text-cyan-300 rounded-lg shadow-lg cursor-pointer flex items-center gap-1.5 transition-colors"
               >
                 <span>View Full Scan 🔍</span>
@@ -283,9 +284,9 @@
 
             <div class="flex items-center gap-2 ml-auto">
               <button
-                v-if="selectedCertificate.image_url || selectedCertificate.image"
+                v-if="getCertImage(selectedCertificate)"
                 type="button"
-                @click="openImageModal(resolveAssetUrl(selectedCertificate.image_url || selectedCertificate.image))"
+                @click="openImageModal(getCertImage(selectedCertificate))"
                 class="px-4 py-2 rounded-xl bg-cyan-950/50 hover:bg-cyan-900/60 border border-cyan-500/40 text-cyan-300 font-mono font-bold text-xs cursor-pointer flex items-center gap-1.5"
               >
                 <span>Inspect Scan</span>
@@ -344,6 +345,7 @@
               :src="selectedImage" 
               alt="Enlarged Certificate Scan" 
               class="w-full h-auto max-h-[74vh] object-contain rounded-xl mx-auto shadow-2xl" 
+              @error="selectedImage = null"
             />
           </div>
         </div>

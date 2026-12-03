@@ -42,10 +42,11 @@
               <div class="flex items-center gap-4 mb-6">
                 <div class="relative w-16 h-16 rounded-2xl p-[2px] bg-gradient-to-br from-[#ff5500] via-amber-400 to-[#00f2fe] shadow-[0_0_25px_rgba(255,85,0,0.35)] shrink-0">
                   <img 
-                    :src="resolveProfileAvatar(currentProfile)" 
+                    :key="resolveProfileAvatar(currentProfile) || DEFAULT_PROFILE_AVATAR"
+                    :src="resolveProfileAvatar(currentProfile) || DEFAULT_PROFILE_AVATAR" 
                     :alt="currentProfile.name" 
                     class="w-full h-full object-cover rounded-[14px] bg-[#05060b]"
-                    @error="(e) => e.target.style.display = 'none'"
+                    @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_AVATAR)"
                   />
                   <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-[#05060b] flex items-center justify-center text-[10px] text-black font-bold" title="Verified Principal Architect">
                     ✓
@@ -234,7 +235,12 @@
 import { ref, reactive, computed } from 'vue'
 import { personalInfo, defaultMilestones, defaultPhilosophy, defaultAboutMetrics } from '@/data/portfolioData'
 import { portfolioService } from '@/services/portfolioService'
-import { profileState, resolveProfileAvatar } from '@/services/profileState'
+import {
+  profileState,
+  resolveProfileAvatar,
+  handleProfileImageError,
+  DEFAULT_PROFILE_AVATAR
+} from '@/services/profileState'
 import { lang, isRtl, t } from '@/services/siteLanguage'
 
 const props = defineProps({

@@ -75,10 +75,11 @@
               <div class="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-[#ff5500] via-amber-400 to-[#00f2fe] opacity-75 blur-[4px] group-hover:opacity-100 transition-opacity"></div>
               <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#ff5500] via-amber-400 to-[#00f2fe] p-[1.5px] shadow-[0_0_20px_rgba(245,158,11,0.4)]">
                 <img 
-                  :src="resolveProfilePortrait(profileState)" 
+                  :key="resolveProfilePortrait(profileState) || DEFAULT_PROFILE_PORTRAIT"
+                  :src="resolveProfilePortrait(profileState) || DEFAULT_PROFILE_PORTRAIT" 
                   alt="Mohammed Alhwaiti" 
                   class="w-full h-full object-cover rounded-[14px] bg-[#060913]"
-                  @error="(e) => e.target.style.display = 'none'"
+                  @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_PORTRAIT)"
                 />
               </div>
               <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#060913] shadow-[0_0_10px_rgba(52,211,153,0.9)]"></span>
@@ -394,7 +395,12 @@ import {
 } from 'lucide-vue-next'
 import { adminApi } from '../../services/adminApi'
 import { resolveAssetUrl } from '../../services/portfolioService'
-import { profileState, resolveProfilePortrait } from '../../services/profileState'
+import {
+  profileState,
+  resolveProfilePortrait,
+  handleProfileImageError,
+  DEFAULT_PROFILE_PORTRAIT
+} from '../../services/profileState'
 import { lang, isSidebarCollapsed, toggleLang, toggleSidebar, t } from '../../services/adminI18n'
 
 const route = useRoute()

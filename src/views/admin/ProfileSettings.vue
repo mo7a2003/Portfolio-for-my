@@ -77,10 +77,10 @@
           <div class="relative shrink-0">
             <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-gold-400 to-amber-600 p-[2px] shadow-[0_0_22px_rgba(212,175,55,0.4)]">
               <img 
-                :src="portraitPreview || resolveAssetUrl(profile.portrait) || '/mohammed-portrait.png'" 
+                :src="portraitPreview || resolveAssetUrl(profile.portrait) || DEFAULT_PROFILE_PORTRAIT" 
                 alt="Portrait" 
                 class="w-full h-full object-cover rounded-[14px] bg-slate-900"
-                @error="(e) => e.target.src = '/mohammed-portrait.png'"
+                @error="(e) => handleProfileImageError(e, DEFAULT_PROFILE_PORTRAIT)"
               />
             </div>
           </div>
@@ -441,7 +441,11 @@ import {
 } from 'lucide-vue-next'
 import { adminApi } from '../../services/adminApi'
 import { portfolioService, resolveAssetUrl } from '../../services/portfolioService'
-import { setProfileState } from '../../services/profileState'
+import {
+  setProfileState,
+  handleProfileImageError,
+  DEFAULT_PROFILE_PORTRAIT
+} from '../../services/profileState'
 
 const isUploadingPortrait = ref(false)
 const isUploadingAvatar = ref(false)
