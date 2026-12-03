@@ -68,7 +68,9 @@ class ProfileRequest extends FormRequest
         if (is_array($rawMilestones)) {
             $normalizedMilestones = [];
             foreach ($rawMilestones as $m) {
-                if (! is_array($m)) continue;
+                if (! is_array($m)) {
+                    continue;
+                }
                 $period = trim((string) ($m['period'] ?? $m['year'] ?? $m['date'] ?? $m['time_frame'] ?? $m['duration'] ?? $m['start_date'] ?? $m['completion_date'] ?? ''));
                 $company = trim((string) ($m['company'] ?? $m['organization'] ?? $m['subtitle'] ?? ''));
                 $companyAr = trim((string) ($m['company_ar'] ?? $m['companyAr'] ?? ''));

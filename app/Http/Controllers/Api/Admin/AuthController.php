@@ -3,6 +3,13 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Article;
+use App\Models\Certificate;
+use App\Models\ContactMessage;
+use App\Models\PageVisit;
+use App\Models\Project;
+use App\Models\Skill;
+use App\Models\SocialLink;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -77,22 +84,22 @@ class AuthController extends Controller
      */
     public function overviewStats(): JsonResponse
     {
-        $projectsCount = \App\Models\Project::count();
-        $activeProjects = \App\Models\Project::where('is_active', true)->count();
-        $messagesCount = \App\Models\ContactMessage::count();
-        $unreadMessages = \App\Models\ContactMessage::where('is_read', false)->count();
-        $skillsCount = \App\Models\Skill::count();
-        $certificatesCount = \App\Models\Certificate::count();
-        $socialLinksCount = \App\Models\SocialLink::count();
-        $articlesCount = \App\Models\Article::count();
-        $publishedArticles = \App\Models\Article::where('is_published', true)->count();
-        $totalVisits = \App\Models\PageVisit::count();
-        $todayVisits = \App\Models\PageVisit::whereDate('created_at', today())->count();
-        $yesterdayVisits = \App\Models\PageVisit::whereDate('created_at', today()->subDay())->count();
+        $projectsCount = Project::count();
+        $activeProjects = Project::where('is_active', true)->count();
+        $messagesCount = ContactMessage::count();
+        $unreadMessages = ContactMessage::where('is_read', false)->count();
+        $skillsCount = Skill::count();
+        $certificatesCount = Certificate::count();
+        $socialLinksCount = SocialLink::count();
+        $articlesCount = Article::count();
+        $publishedArticles = Article::where('is_published', true)->count();
+        $totalVisits = PageVisit::count();
+        $todayVisits = PageVisit::whereDate('created_at', today())->count();
+        $yesterdayVisits = PageVisit::whereDate('created_at', today()->subDay())->count();
 
         if ($yesterdayVisits > 0) {
             $growth = round((($todayVisits - $yesterdayVisits) / $yesterdayVisits) * 100, 1);
-            $viewsGrowth = ($growth >= 0 ? '+' : '') . $growth . '%';
+            $viewsGrowth = ($growth >= 0 ? '+' : '').$growth.'%';
         } elseif ($todayVisits > 0) {
             $viewsGrowth = '+100%';
         } else {

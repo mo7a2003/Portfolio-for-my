@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileRequest;
 use App\Models\Profile;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\JsonResponse;
 
 class ProfileController extends Controller
@@ -33,8 +34,7 @@ class ProfileController extends Controller
         // Handle avatar upload if file provided
         $avatarFile = $request->file('avatar') ?? $request->file('avatar_url') ?? $request->file('image');
         if ($avatarFile) {
-            $path = $avatarFile->store('profiles', 'public');
-            $newAvatar = asset('storage/'.$path);
+            $newAvatar = SupabaseStorageService::upload($avatarFile, 'profiles');
             $validated['avatar_url'] = $newAvatar;
             $validated['avatar'] = $newAvatar;
         }
@@ -42,18 +42,20 @@ class ProfileController extends Controller
         // Handle CV upload if file provided
         $cvFile = $request->file('cv') ?? $request->file('cv_url') ?? $request->file('resume');
         if ($cvFile) {
-            $path = $cvFile->store('profiles', 'public');
-            $newCv = asset('storage/'.$path);
+            $newCv = SupabaseStorageService::upload($cvFile, 'profiles');
             $validated['cv_url'] = $newCv;
             $validated['cv'] = $newCv;
         }
 
         if ($profile) {
-            if (! empty($validated['avatar_url']) && ! empty($profile->avatar_url) && $validated['avatar_url'] !== $profile->avatar_url) {
-                MediaUploadController::deleteFileSafely($profile->avatar_url);
+            $oldAvatar = $profile->getRawOriginal('avatar_url') ?? $profile->avatar_url;
+            $oldCv = $profile->getRawOriginal('cv_url') ?? $profile->cv_url;
+
+            if (! empty($validated['avatar_url']) && ! empty($oldAvatar) && $validated['avatar_url'] !== $oldAvatar) {
+                MediaUploadController::deleteFileSafely($oldAvatar);
             }
-            if (! empty($validated['cv_url']) && ! empty($profile->cv_url) && $validated['cv_url'] !== $profile->cv_url) {
-                MediaUploadController::deleteFileSafely($profile->cv_url);
+            if (! empty($validated['cv_url']) && ! empty($oldCv) && $validated['cv_url'] !== $oldCv) {
+                MediaUploadController::deleteFileSafely($oldCv);
             }
             $profile->update($validated);
         } else {

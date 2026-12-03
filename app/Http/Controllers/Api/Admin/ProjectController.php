@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProjectRequest;
 use App\Models\Project;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -61,8 +62,7 @@ class ProjectController extends Controller
             ?? $request->file('file');
 
         if ($uploadedFile) {
-            $path = $uploadedFile->store('projects', 'public');
-            $publicUrl = asset('storage/'.$path);
+            $publicUrl = SupabaseStorageService::upload($uploadedFile, 'projects');
             $validated['thumbnail_url'] = $publicUrl;
             $validated['image'] = $publicUrl;
         } elseif (! empty($validated['image'])) {
@@ -136,8 +136,7 @@ class ProjectController extends Controller
             $validated['image'] = null;
             $validated['thumbnail_url'] = null;
         } elseif ($uploadedFile) {
-            $path = $uploadedFile->store('projects', 'public');
-            $publicUrl = asset('storage/'.$path);
+            $publicUrl = SupabaseStorageService::upload($uploadedFile, 'projects');
             $validated['thumbnail_url'] = $publicUrl;
             $validated['image'] = $publicUrl;
         } elseif (! empty($validated['image'])) {

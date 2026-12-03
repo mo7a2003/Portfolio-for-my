@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ArticleRequest;
 use App\Models\Article;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -44,8 +45,7 @@ class ArticleController extends Controller
 
         $uploadedFile = $request->file('image') ?? $request->file('cover') ?? $request->file('file');
         if ($uploadedFile) {
-            $path = $uploadedFile->store('articles', 'public');
-            $validated['image'] = asset('storage/'.$path);
+            $validated['image'] = SupabaseStorageService::upload($uploadedFile, 'articles');
         }
 
         if (empty($validated['slug'])) {
@@ -92,8 +92,7 @@ class ArticleController extends Controller
 
         $uploadedFile = $request->file('image') ?? $request->file('cover') ?? $request->file('file');
         if ($uploadedFile) {
-            $path = $uploadedFile->store('articles', 'public');
-            $validated['image'] = asset('storage/'.$path);
+            $validated['image'] = SupabaseStorageService::upload($uploadedFile, 'articles');
         }
 
         if (empty($validated['slug'])) {

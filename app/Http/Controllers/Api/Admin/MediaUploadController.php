@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -32,9 +33,10 @@ class MediaUploadController extends Controller
         $folder = trim((string) $request->input('folder', 'uploads'), '/');
         $folder = preg_replace('/[^a-zA-Z0-9_\-\/]/', '', $folder) ?: 'uploads';
 
-        // Store file onto public disk
-        $path = $file->store($folder, 'public');
-        $url = asset('storage/'.$path);
+        // Upload to Supabase Storage (or fallback to local public disk when unconfigured)
+        $uploaded = SupabaseStorageService::uploadWithDetails($file, $folder);
+        $path = $uploaded['path'];
+        $url = $uploaded['url'];
 
         return response()->json([
             'success' => true,
@@ -89,7 +91,7 @@ class MediaUploadController extends Controller
     }
 
     /**
-     * Delete a file safely from the public storage disk.
+     * Delete a file safely from Supabase Storage (if managed) or local public disk.
      */
     public static function deleteFileSafely(?string $pathOrUrl): bool
     {
@@ -97,7 +99,20 @@ class MediaUploadController extends Controller
             return false;
         }
 
-        $cleanPath = static::resolveStoragePath($pathOrUrl);
+        $trimmed = trim($pathOrUrl);
+
+        if (SupabaseStorageService::isManagedPublicUrl($trimmed)) {
+            return SupabaseStorageService::deleteByPublicUrl($trimmed);
+        }
+
+        if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
+            $parsedPath = parse_url($trimmed, PHP_URL_PATH) ?? '';
+            if (! str_starts_with($parsedPath, '/storage/')) {
+                return false;
+            }
+        }
+
+        $cleanPath = static::resolveStoragePath($trimmed);
 
         if (empty($cleanPath) || str_contains($cleanPath, '..')) {
             return false;
@@ -105,6 +120,10 @@ class MediaUploadController extends Controller
 
         if (Storage::disk('public')->exists($cleanPath)) {
             return Storage::disk('public')->delete($cleanPath);
+        }
+
+        if (SupabaseStorageService::isConfigured() && ! str_starts_with($trimmed, 'http://') && ! str_starts_with($trimmed, 'https://')) {
+            return SupabaseStorageService::deleteByPath($cleanPath);
         }
 
         return false;

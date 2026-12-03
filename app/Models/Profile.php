@@ -212,19 +212,21 @@ class Profile extends Model
             return null;
         }
 
-        if (str_starts_with($value, 'http://') && !str_starts_with($value, 'http://localhost') && !str_starts_with($value, 'http://127.0.0.1')) {
-            $value = 'https://' . substr($value, 7);
+        if (str_starts_with($value, 'http://') && ! str_starts_with($value, 'http://localhost') && ! str_starts_with($value, 'http://127.0.0.1')) {
+            $value = 'https://'.substr($value, 7);
         }
 
         if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://') || str_starts_with($value, 'data:')) {
             return $value;
         }
 
-        if (str_starts_with($value, 'storage/')) {
-            return asset($value);
+        $trimmed = ltrim($value, '/');
+
+        if (str_starts_with($trimmed, 'storage/')) {
+            return asset($trimmed);
         }
 
-        return asset('storage/'.ltrim($value, '/'));
+        return asset('storage/'.$trimmed);
     }
 
     public function getAvatarAttribute(): ?string
@@ -390,7 +392,9 @@ class Profile extends Model
         }
 
         return array_map(function ($m) {
-            if (! is_array($m)) return $m;
+            if (! is_array($m)) {
+                return $m;
+            }
             $period = trim((string) ($m['period'] ?? $m['year'] ?? $m['date'] ?? $m['time_frame'] ?? $m['duration'] ?? $m['start_date'] ?? $m['completion_date'] ?? ''));
             $company = trim((string) ($m['company'] ?? $m['organization'] ?? $m['subtitle'] ?? ''));
             $companyAr = trim((string) ($m['company_ar'] ?? $m['companyAr'] ?? ''));
@@ -430,7 +434,9 @@ class Profile extends Model
         if (is_array($value)) {
             $normalized = [];
             foreach ($value as $m) {
-                if (! is_array($m)) continue;
+                if (! is_array($m)) {
+                    continue;
+                }
                 $period = trim((string) ($m['period'] ?? $m['year'] ?? $m['date'] ?? $m['time_frame'] ?? $m['duration'] ?? $m['start_date'] ?? $m['completion_date'] ?? ''));
                 $company = trim((string) ($m['company'] ?? $m['organization'] ?? $m['subtitle'] ?? ''));
                 $companyAr = trim((string) ($m['company_ar'] ?? $m['companyAr'] ?? ''));

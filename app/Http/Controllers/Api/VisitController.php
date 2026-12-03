@@ -42,7 +42,7 @@ class VisitController extends Controller
 
         // 2. Anonymized IP Fingerprint
         $clientIp = $request->ip() ?? '127.0.0.1';
-        $ipHash = hash('sha256', $clientIp . (string) config('app.key'));
+        $ipHash = hash('sha256', $clientIp.(string) config('app.key'));
 
         // 3. Cooldown check (prevent inflation from rapid refreshes)
         $isRecent = PageVisit::query()
@@ -90,7 +90,7 @@ class VisitController extends Controller
         // Growth rate calculation compared to yesterday
         if ($yesterdayVisits > 0) {
             $growth = round((($todayVisits - $yesterdayVisits) / $yesterdayVisits) * 100, 1);
-            $growthFormatted = ($growth >= 0 ? '+' : '') . $growth . '%';
+            $growthFormatted = ($growth >= 0 ? '+' : '').$growth.'%';
         } elseif ($todayVisits > 0) {
             $growthFormatted = '+100%';
         } else {

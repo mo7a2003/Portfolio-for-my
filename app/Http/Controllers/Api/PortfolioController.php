@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Certificate;
 use App\Models\CvDocument;
+use App\Models\PageVisit;
 use App\Models\Profile;
 use App\Models\Project;
 use App\Models\Skill;
@@ -55,7 +56,7 @@ class PortfolioController extends Controller
             ->active()
             ->first();
 
-        $totalVisits = \App\Models\PageVisit::count();
+        $totalVisits = PageVisit::count();
 
         return response()->json([
             'success' => true,

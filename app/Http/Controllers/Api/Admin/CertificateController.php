@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CertificateRequest;
 use App\Models\Certificate;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\JsonResponse;
 
 class CertificateController extends Controller
@@ -35,8 +36,7 @@ class CertificateController extends Controller
         // Handle direct image file upload if provided
         $uploadedFile = $request->file('image') ?? $request->file('file') ?? $request->file('thumbnail');
         if ($uploadedFile) {
-            $path = $uploadedFile->store('certificates', 'public');
-            $validated['image'] = asset('storage/'.$path);
+            $validated['image'] = SupabaseStorageService::upload($uploadedFile, 'certificates');
         } elseif (! $request->has('image') || empty($validated['image'])) {
             unset($validated['image']);
         }
@@ -71,8 +71,7 @@ class CertificateController extends Controller
         // Handle direct image file upload if provided
         $uploadedFile = $request->file('image') ?? $request->file('file') ?? $request->file('thumbnail');
         if ($uploadedFile) {
-            $path = $uploadedFile->store('certificates', 'public');
-            $validated['image'] = asset('storage/'.$path);
+            $validated['image'] = SupabaseStorageService::upload($uploadedFile, 'certificates');
         } elseif (! $request->has('image') || empty($validated['image'])) {
             unset($validated['image']);
         }

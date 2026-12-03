@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SkillRequest;
 use App\Models\Skill;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\JsonResponse;
 
 class SkillController extends Controller
@@ -34,8 +35,7 @@ class SkillController extends Controller
 
         $uploadedFile = $request->file('image') ?? $request->file('icon') ?? $request->file('file');
         if ($uploadedFile) {
-            $path = $uploadedFile->store('skills', 'public');
-            $publicUrl = asset('storage/'.$path);
+            $publicUrl = SupabaseStorageService::upload($uploadedFile, 'skills');
             $validated['image'] = $publicUrl;
             $validated['icon'] = $publicUrl;
         }
@@ -69,8 +69,7 @@ class SkillController extends Controller
 
         $uploadedFile = $request->file('image') ?? $request->file('icon') ?? $request->file('file');
         if ($uploadedFile) {
-            $path = $uploadedFile->store('skills', 'public');
-            $publicUrl = asset('storage/'.$path);
+            $publicUrl = SupabaseStorageService::upload($uploadedFile, 'skills');
             $validated['image'] = $publicUrl;
             $validated['icon'] = $publicUrl;
         }
