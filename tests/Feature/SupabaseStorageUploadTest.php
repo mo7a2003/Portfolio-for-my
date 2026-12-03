@@ -169,6 +169,9 @@ class SupabaseStorageUploadTest extends TestCase
         $profileUpdate->assertStatus(200);
         $avatarUrl = (string) $profileUpdate->json('data.avatar_url');
         $this->assertStringStartsWith($expectedPrefix.'profiles/', $avatarUrl);
+        $this->assertSame($avatarUrl, $profileUpdate->json('data.portrait'));
+        $this->assertSame($avatarUrl, $profileUpdate->json('data.portrait_url'));
+        $this->assertSame($avatarUrl, $profileUpdate->json('data.portrait_image'));
         $this->assertSame($avatarUrl, Profile::formatPublicUrl($avatarUrl));
 
         // 4. Skill image upload

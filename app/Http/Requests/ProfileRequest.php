@@ -100,11 +100,47 @@ class ProfileRequest extends FormRequest
             $mergeData['timeline'] = $normalizedMilestones;
         }
 
-        // 8. avatar_url / avatarUrl / avatar / image
-        if (! $this->hasFile('avatar') && ! $this->hasFile('avatar_url') && ! $this->hasFile('image')) {
-            $avatar = $this->input('avatar_url') ?? $this->input('avatarUrl') ?? $this->input('avatar') ?? $this->input('image');
-            if ($avatar !== null) {
-                $mergeData['avatar_url'] = ! empty($avatar) ? $avatar : null;
+        // 8. avatar_url / avatarUrl / avatar / portrait_url / portrait_image / portrait / image
+        $hasAvatarFile = $this->hasFile('avatar')
+            || $this->hasFile('avatar_url')
+            || $this->hasFile('portrait')
+            || $this->hasFile('portrait_url')
+            || $this->hasFile('image');
+
+        if (! $hasAvatarFile) {
+            $candidates = [
+                $this->input('avatar_url'),
+                $this->input('avatarUrl'),
+                $this->input('avatar'),
+                $this->input('portrait_url'),
+                $this->input('portraitUrl'),
+                $this->input('portrait_image'),
+                $this->input('portrait'),
+                $this->input('image'),
+            ];
+
+            $defaultPlaceholders = ['/mohammed-portrait.png', '/developer-portrait.jpg', '/mohammed-avatar.jpg'];
+            $chosenAvatar = null;
+
+            // Prefer a real uploaded https:// URL over local static placeholders when both fields are submitted
+            foreach ($candidates as $candidate) {
+                if (is_string($candidate) && trim($candidate) !== '' && ! in_array(trim($candidate), $defaultPlaceholders, true)) {
+                    $chosenAvatar = trim($candidate);
+                    break;
+                }
+            }
+
+            if ($chosenAvatar === null) {
+                foreach ($candidates as $candidate) {
+                    if ($candidate !== null) {
+                        $chosenAvatar = is_string($candidate) && trim($candidate) !== '' ? trim($candidate) : null;
+                        break;
+                    }
+                }
+            }
+
+            if ($chosenAvatar !== null || $this->has('avatar_url') || $this->has('avatar') || $this->has('portrait') || $this->has('portrait_url')) {
+                $mergeData['avatar_url'] = $chosenAvatar;
             }
         }
 

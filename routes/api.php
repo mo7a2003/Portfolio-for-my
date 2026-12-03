@@ -71,7 +71,7 @@ Route::prefix('admin')->group(function (): void {
 
         // Profile Settings
         Route::get('/profile', [AdminProfileController::class, 'show'])->name('admin.profile.show');
-        Route::match(['put', 'patch'], '/profile', [AdminProfileController::class, 'update'])->name('admin.profile.update');
+        Route::match(['put', 'patch', 'post'], '/profile', [AdminProfileController::class, 'update'])->name('admin.profile.update');
 
         // Projects CRUD
         Route::apiResource('projects', AdminProjectController::class)->names('admin.projects');

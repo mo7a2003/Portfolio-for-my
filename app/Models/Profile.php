@@ -36,6 +36,9 @@ class Profile extends Model
         'avatar_url',
         'avatarUrl',
         'avatar',
+        'portrait',
+        'portrait_url',
+        'portrait_image',
         'cv_url',
         'cvUrl',
         'cv',
@@ -85,6 +88,9 @@ class Profile extends Model
         'projectsCompleted',
         'avatar',
         'avatarUrl',
+        'portrait',
+        'portrait_url',
+        'portrait_image',
         'cv',
         'cvUrl',
         'resume',
@@ -245,6 +251,36 @@ class Profile extends Model
     }
 
     public function setAvatarUrlAttribute(?string $value): void
+    {
+        $this->attributes['avatar_url'] = $value;
+    }
+
+    public function getPortraitAttribute(): ?string
+    {
+        return static::formatPublicUrl($this->attributes['avatar_url'] ?? null);
+    }
+
+    public function setPortraitAttribute(?string $value): void
+    {
+        $this->attributes['avatar_url'] = $value;
+    }
+
+    public function getPortraitUrlAttribute(): ?string
+    {
+        return static::formatPublicUrl($this->attributes['avatar_url'] ?? null);
+    }
+
+    public function setPortraitUrlAttribute(?string $value): void
+    {
+        $this->attributes['avatar_url'] = $value;
+    }
+
+    public function getPortraitImageAttribute(): ?string
+    {
+        return static::formatPublicUrl($this->attributes['avatar_url'] ?? null);
+    }
+
+    public function setPortraitImageAttribute(?string $value): void
     {
         $this->attributes['avatar_url'] = $value;
     }

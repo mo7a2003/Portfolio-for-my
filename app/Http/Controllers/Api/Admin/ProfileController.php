@@ -31,12 +31,20 @@ class ProfileController extends Controller
         $validated = $request->validated();
         $profile = Profile::first();
 
-        // Handle avatar upload if file provided
-        $avatarFile = $request->file('avatar') ?? $request->file('avatar_url') ?? $request->file('image');
+        // Handle avatar / portrait upload if file provided
+        $avatarFile = $request->file('avatar')
+            ?? $request->file('avatar_url')
+            ?? $request->file('portrait')
+            ?? $request->file('portrait_url')
+            ?? $request->file('image');
         if ($avatarFile) {
             $newAvatar = SupabaseStorageService::upload($avatarFile, 'profiles');
             $validated['avatar_url'] = $newAvatar;
             $validated['avatar'] = $newAvatar;
+        } elseif (! empty($validated['avatar_url'])) {
+            $validated['avatar'] = $validated['avatar_url'];
+        } else {
+            unset($validated['avatar_url'], $validated['avatar']);
         }
 
         // Handle CV upload if file provided
@@ -45,6 +53,10 @@ class ProfileController extends Controller
             $newCv = SupabaseStorageService::upload($cvFile, 'profiles');
             $validated['cv_url'] = $newCv;
             $validated['cv'] = $newCv;
+        } elseif (! empty($validated['cv_url'])) {
+            $validated['cv'] = $validated['cv_url'];
+        } else {
+            unset($validated['cv_url'], $validated['cv']);
         }
 
         if ($profile) {
