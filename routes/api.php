@@ -14,10 +14,18 @@ use App\Http\Controllers\Api\ArticleController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\CvController;
+use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\PortfolioController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\VisitController;
 use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Lightweight Health / Keep-Alive Ping Endpoint (Zero DB Queries)
+|--------------------------------------------------------------------------
+*/
+Route::get('/ping', HealthController::class)->name('api.ping');
 
 /*
 |--------------------------------------------------------------------------

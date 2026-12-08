@@ -12,6 +12,7 @@ use App\Models\SocialLink;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -1023,5 +1024,20 @@ class PortfolioApiTest extends TestCase
         $formattedLeadingSlash = Project::formatPublicUrl('/storage/projects/sample.webp');
         $this->assertStringContainsString('/storage/projects/sample.webp', (string) $formattedLeadingSlash);
         $this->assertStringNotContainsString('/storage/storage/', (string) $formattedLeadingSlash);
+    }
+
+    public function test_ping_health_endpoint_returns_ok_without_hitting_database(): void
+    {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+
+        $getResponse = $this->getJson('/api/ping');
+        $getResponse->assertStatus(200)
+            ->assertExactJson(['status' => 'ok']);
+
+        $headResponse = $this->call('HEAD', '/api/ping');
+        $headResponse->assertStatus(200);
+
+        $this->assertCount(0, DB::getQueryLog());
     }
 }
